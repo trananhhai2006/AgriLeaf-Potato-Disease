@@ -1,4 +1,12 @@
+[![AgriLeaf · OpenCV · NumPy · SciPy](https://raw.githubusercontent.com/trananhhai2006/trananhhai2006/main/portfolio/AgriLeaf-Potato-Disease.svg)](https://github.com/trananhhai2006)
+
 # AgriLeaf · Phát hiện vết bệnh trên lá khoai tây
+
+| Tổng quan | AgriLeaf |
+| --- | --- |
+| Kiến trúc | Nhóm nghiên cứu quy trình tăng cường ảnh, lọc nhiễu, phân đoạn và phát hiện biên vết bệnh trên lá khoai tây. |
+| Kết quả thực nghiệm | Quy trình đang được xây dựng. README chưa có bảng so sánh định lượng. |
+| Bắt đầu | Cài thư viện theo phần cuối, chuẩn bị ảnh PlantVillage trong `data/raw/` và đối chiếu [checklist](CHECKLIST.md) trước khi thử từng bước. |
 
 **Môn Xử lý ảnh · Đề tài 08 · Nhóm 3 thành viên**
 
