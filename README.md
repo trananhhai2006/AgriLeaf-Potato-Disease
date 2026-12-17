@@ -6,6 +6,18 @@ AgriLeaf tập trung vào ảnh lá khoai tây. Mục tiêu là làm nổi bật
 
 Dự án đã khởi tạo cấu trúc thư mục. Theo dõi tiến độ 7 module trong [CHECKLIST.md](CHECKLIST.md).
 
+## Thư viện Python 3
+
+[requirements.txt](requirements.txt) liệt kê 5 thư viện theo đề cương môn học.
+
+- `numpy` dùng để tự cài đặt các công thức xử lý ảnh trên ma trận.
+- `opencv-python` dùng để đọc, ghi ảnh và đối chiếu kết quả xử lý.
+- `matplotlib` dùng để hiển thị ảnh, biểu đồ mức xám và phổ tần số.
+- `scipy` hỗ trợ kiểm tra kết quả lọc và biến đổi Fourier.
+- `scikit-image` hỗ trợ đối chiếu thuật toán và đánh giá chất lượng ảnh bằng PSNR.
+
+Theo yêu cầu của môn học, mỗi module cần kiểm chứng công thức tự viết bằng NumPy trên ma trận nhỏ trước khi dùng hàm tối ưu của thư viện trên ảnh lớn.
+
 ## Cấu trúc dự án
 
 | Thư mục | Mục đích |
