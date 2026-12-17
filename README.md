@@ -1,4 +1,31 @@
-[![AgriLeaf · OpenCV · NumPy · SciPy](https://raw.githubusercontent.com/trananhhai2006/trananhhai2006/main/portfolio/AgriLeaf-Potato-Disease.svg)](https://github.com/trananhhai2006)
+[![TAH · AgriLeaf · Image processing](https://raw.githubusercontent.com/trananhhai2006/trananhhai2006/main/assets/banners/AgriLeaf-Potato-Disease-v3.svg)](https://github.com/trananhhai2006)
+
+## AgriLeaf · In progress
+
+Locate suspected lesions on potato leaves. **Study design · implementation pending.**
+
+### Problem and objective
+
+Distinguish suspected lesions from leaf veins and margins, including on healthy leaves.
+
+| Project overview | Implementation |
+| --- | --- |
+| Dataset and inputs | PlantVillage potato leaf images. The group keeps the images locally under `data/raw/`. |
+| Method and architecture | Planned pipeline: normalize lighting → mask leaves → filter noise → segment regions → trace boundaries. |
+| Technology stack | OpenCV · NumPy · SciPy |
+| Repository structure | [CHECKLIST.md](CHECKLIST.md) · [modules](modules) · [reports](reports) |
+
+### Installation and usage
+
+Run `python -m pip install -r requirements.txt`. Follow `CHECKLIST.md` to prepare inputs. There is no end-to-end executable yet.
+
+### Experimental results, limitations and next steps
+
+No modules or quantitative comparisons were complete at the documented checkpoint. Start with a reference set and compare false detections on healthy leaves.
+
+**Author and project context** · [Tran Anh Hai](https://github.com/trananhhai2006) · Image processing. Group project. See the original Vietnamese documentation below for scope and credits.
+
+---
 
 # AgriLeaf · Phát hiện vết bệnh trên lá khoai tây
 
