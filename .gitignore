@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# AgriLeaf
+/data/*
+!/data/raw/
+/data/raw/*
+!/data/raw/.gitkeep
+/outputs/*
+!/outputs/.gitkeep
+**/dataset*/
+*.[zZ][iI][pP]
+*.7z
+*.rar
+*.tar
+*.gz
+*.npy
+*.npz
+*.bin
+*.h5
+*.pt
+*.pth
+*.onnx
+.cache/
+.ipynb_checkpoints/
