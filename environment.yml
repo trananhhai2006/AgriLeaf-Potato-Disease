@@ -5,4 +5,5 @@ dependencies:
   - python=3.11
   - pip
   - pip:
+      # Includes ipywidgets for the M2 notebook controls.
       - -r requirements.txt

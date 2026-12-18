@@ -2,7 +2,7 @@
 
 ## AgriLeaf · In progress
 
-Locate suspected lesions on potato leaves. **Module 1 complete · image quality assessment.**
+Locate suspected lesions on potato leaves. **Modules 1–2 complete · quality assessment, exposure correction and candidate regions.**
 
 ### Problem and objective
 
@@ -23,6 +23,8 @@ From the project root, run `conda env create -f environment.yml` and then `conda
 
 Run `python -m modules.m01_quality` to assess the original color images. Module 1 flagged 353 of 2,152 images for visual review. These relative quality flags do not identify lesions. See the [validation report](docs/MODULE_01_ACCEPTANCE.md).
 
+Run `python -m modules.m02_experiment` after M1 with the matching local segmented images available. Under fixed M1 thresholds, 163 images retained at least one flag. The color masks are estimates without independent lesion annotations. See [M2 validation](docs/MODULE_02_ACCEPTANCE.md).
+
 **Author and project context** · [Tran Anh Hai](https://github.com/trananhhai2006) · Image processing. Group project. See the original Vietnamese documentation below for scope and credits.
 
 ---
@@ -32,14 +34,38 @@ Run `python -m modules.m01_quality` to assess the original color images. Module 
 | Tổng quan | AgriLeaf |
 | --- | --- |
 | Kiến trúc | Nhóm nghiên cứu quy trình tăng cường ảnh, lọc nhiễu, phân đoạn và phát hiện biên vết bệnh trên lá khoai tây. |
-| Kết quả thực nghiệm | M1 đo 2.152 ảnh màu. Có 353 ảnh cần xem lại và 1.799 ảnh không có cảnh báo. |
+| Kết quả thực nghiệm | M1 đo 2.152 ảnh màu. Khi giữ ngưỡng M1, số ảnh có cảnh báo giảm từ 353 xuống 163 sau M2. |
 | Bắt đầu | Cài thư viện theo phần cuối, chuẩn bị ảnh PlantVillage trong `data/raw/` và đối chiếu [checklist](CHECKLIST.md) trước khi thử từng bước. |
 
 **Môn Xử lý ảnh · Đề tài 08 · Nhóm 3 thành viên**
 
 AgriLeaf hướng đến việc xác định vị trí và đường biên của vùng nghi có vết bệnh trên ảnh lá khoai tây. Nhóm sẽ so sánh kết quả trên lá bị bệnh và lá khỏe để kiểm tra khi nào thuật toán nhầm gân lá hoặc mép lá với vết bệnh.
 
-**Tiến độ** — Đã nghiệm thu M1. M2–M7 chưa triển khai. Xem [checklist nghiệm thu](CHECKLIST.md) và [báo cáo M1](docs/MODULE_01_ACCEPTANCE.md).
+**Tiến độ** — Đã nghiệm thu [M1](docs/MODULE_01_ACCEPTANCE.md) và [M2](docs/MODULE_02_ACCEPTANCE.md). M3–M7 chưa triển khai. Xem [checklist](CHECKLIST.md).
+
+## Chạy M2 từ kết quả M1
+
+Dùng môi trường `agrileaf` đã cập nhật [thư viện](requirements.txt). Cần ảnh màu, các tệp tách nền tương ứng trong `data/raw/segmented/` và kết quả M1 có sẵn trong `outputs/m01/`. Nếu đã có đủ dữ liệu M1, chạy thẳng các lệnh sau từ thư mục gốc.
+
+```bash
+python -m pytest -q
+python -m modules.m02_experiment
+python tests/verify_m02.py
+python -m jupyter lab
+```
+
+Mở [02 · Hiệu chỉnh quang học và vùng quan tâm](notebooks/02_point_piecewise.ipynb) rồi khởi động lại nhân **Python (agrileaf)** và chạy toàn bộ để hiện ảnh, biểu đồ và thanh điều chỉnh. [Mã xử lý](modules/m02_point_piecewise.py) tách khỏi [chương trình thực nghiệm](modules/m02_experiment.py). Mỗi lần chạy chương trình chỉ cập nhật kết quả trong `outputs/m02/`.
+
+| Kết quả trong `outputs/m02/<nhãn>/<tên ảnh gồm đuôi>/` | Ý nghĩa |
+| --- | --- |
+| `02_photo.npy` | Ảnh xám 8 bit sau quyết định giữ nguyên hoặc hiệu chỉnh Gamma |
+| `02_roi_mask.png` | Mặt nạ nhị phân dải xám [33, 78] trên ảnh đã chọn |
+| `02_leaf_mask.png` | Vùng lá ước tính từ ảnh màu gốc |
+| `02_disease_candidate_mask.png` | Vùng màu nghi ngờ nằm trong lá |
+| `02_overlay.png` | Viền lá xanh ngọc và vùng nghi ngờ tô đỏ |
+| `02_metrics.json` | Định danh, tham số, số điểm, tỷ lệ và chỉ số trước và sau |
+
+Tra cứu `quality_comparison.csv`, `gamma_experiments.csv`, `roi_statistics.csv`, `lut_benchmark.csv` và `run.json` trong `outputs/m02/`. Notebook tạo thêm `group_deltas.csv` và `leaf_review.csv`. Tỷ lệ vùng màu nghi ngờ trung bình là 12,30% diện tích lá. Có 89/152 ảnh khỏe xuất hiện ứng viên. Cần xem lại mặt nạ trước khi diễn giải tỷ lệ này.
 
 ## Chạy M1 và kiểm tra kết quả
 
@@ -78,7 +104,7 @@ Mỗi thành viên viết kiểm thử và phần báo cáo cho module mình ph�
 | Module | Công việc | Kết quả bàn giao |
 | --- | --- | --- |
 | M1 | Chuyển ảnh sang thang xám 8 bit, tính trung bình, phương sai, entropy và độ sắc nét | `01_gray.npy`, `qa_baseline.json` |
-| M2 | Hiệu chỉnh độ sáng và tương phản, tạo mặt nạ vùng quan tâm (ROI) | `02_photo.npy`, `02_roi_mask.png` |
+| M2 | Hiệu chỉnh quang học, cắt lớp mức xám, tách lá và vùng nghi bệnh | `02_photo.npy`, `02_roi_mask.png`, các mặt nạ màu, ảnh chồng lớp và chỉ số |
 | M3 | So sánh cân bằng histogram, khớp histogram với ảnh tham chiếu và xử lý cục bộ | `03_norm_local.npy` |
 | M4 | Tìm vùng khớp mẫu và lọc nhiễu trong miền không gian | `04_spatial_clean.npy`, tọa độ `(x, y)` |
 | M5 | Phân tích phổ Fourier và so sánh các bộ lọc tần số | `05_freq_clean.npy`, `spectrum.png` |
