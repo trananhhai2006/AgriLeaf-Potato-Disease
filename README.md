@@ -2,7 +2,7 @@
 
 ## AgriLeaf · In progress
 
-Locate suspected lesions on potato leaves. **Study design · implementation pending.**
+Locate suspected lesions on potato leaves. **Module 1 complete · image quality assessment.**
 
 ### Problem and objective
 
@@ -17,11 +17,11 @@ Distinguish suspected lesions from leaf veins and margins, including on healthy 
 
 ### Installation and usage
 
-Run `python -m pip install -r requirements.txt`. Follow `CHECKLIST.md` to prepare inputs. There is no end-to-end executable yet.
+From the project root, run `conda env create -f environment.yml` and then `conda activate agrileaf`. If you already have a Python 3.11 environment, run `python -m pip install -r requirements.txt` in it. See [setup instructions](#chuẩn-bị-môi-trường) for JupyterLab. There is no end-to-end executable yet.
 
 ### Experimental results, limitations and next steps
 
-No modules or quantitative comparisons were complete at the documented checkpoint. Start with a reference set and compare false detections on healthy leaves.
+Run `python -m modules.m01_quality` to assess the original color images. Module 1 flagged 353 of 2,152 images for visual review. These relative quality flags do not identify lesions. See the [validation report](docs/MODULE_01_ACCEPTANCE.md).
 
 **Author and project context** · [Tran Anh Hai](https://github.com/trananhhai2006) · Image processing. Group project. See the original Vietnamese documentation below for scope and credits.
 
@@ -32,14 +32,36 @@ No modules or quantitative comparisons were complete at the documented checkpoin
 | Tổng quan | AgriLeaf |
 | --- | --- |
 | Kiến trúc | Nhóm nghiên cứu quy trình tăng cường ảnh, lọc nhiễu, phân đoạn và phát hiện biên vết bệnh trên lá khoai tây. |
-| Kết quả thực nghiệm | Quy trình đang được xây dựng. README chưa có bảng so sánh định lượng. |
+| Kết quả thực nghiệm | M1 đo 2.152 ảnh màu. Có 353 ảnh cần xem lại và 1.799 ảnh không có cảnh báo. |
 | Bắt đầu | Cài thư viện theo phần cuối, chuẩn bị ảnh PlantVillage trong `data/raw/` và đối chiếu [checklist](CHECKLIST.md) trước khi thử từng bước. |
 
 **Môn Xử lý ảnh · Đề tài 08 · Nhóm 3 thành viên**
 
 AgriLeaf hướng đến việc xác định vị trí và đường biên của vùng nghi có vết bệnh trên ảnh lá khoai tây. Nhóm sẽ so sánh kết quả trên lá bị bệnh và lá khỏe để kiểm tra khi nào thuật toán nhầm gân lá hoặc mép lá với vết bệnh.
 
-**Tiến độ** — Đã sắp xếp dữ liệu cục bộ và khai báo thư viện. Chưa triển khai module nào trong 7 module. Xem [checklist nghiệm thu](CHECKLIST.md) để theo dõi từng đầu ra.
+**Tiến độ** — Đã nghiệm thu M1. M2–M7 chưa triển khai. Xem [checklist nghiệm thu](CHECKLIST.md) và [báo cáo M1](docs/MODULE_01_ACCEPTANCE.md).
+
+## Chạy M1 và kiểm tra kết quả
+
+Sau khi [chuẩn bị môi trường](#chuẩn-bị-môi-trường), đặt ảnh JPEG vào `data/raw/color/<nhãn>/`. Chạy từ thư mục gốc.
+
+```bash
+python -m pytest -q tests/test_m01_quality.py
+python -m modules.m01_quality
+```
+
+Mỗi lần chạy tính lại ngưỡng từ tập đầu vào và cập nhật kết quả cùng tên trong `outputs/m01/`. Giữ nguyên bộ 2.152 ảnh để tái lập số liệu nghiệm thu.
+
+| Chỉ số trên từng ảnh | Trung bình của 2.152 ảnh | Trung vị |
+| --- | ---: | ---: |
+| Độ sáng μ | 0,498429 | 0,500446 |
+| Phương sai σ² | 0,029583 | 0,029338 |
+| Lượng thông tin E (bit) | 7,216335 | 7,266918 |
+| Độ sắc nét G | 0,098921 | 0,101484 |
+
+M1 tính μ, σ² và G trên cường độ đã chia cho 255. Mỗi thư mục `outputs/m01/<nhãn>/<tên tệp gồm đuôi>/` chứa `01_gray.npy`, `qa_baseline.json` và `histogram.png`. Tra từng ảnh trong `quality.csv`, thống kê trong `statistics.csv` và thông số lượt chạy trong `run.json`.
+
+Chạy lần lượt [00 · Khảo sát dữ liệu](notebooks/00_dataset_overview.ipynb) và [01 · Chất lượng ảnh](notebooks/01_image_quality.ipynb) với kernel **Python (agrileaf)**. Notebook 01 chạy lại M1 và ghi thêm `validation.csv`, `sensitivity.csv`. Các ô có ảnh mẫu cần chạy cục bộ. Bản trên GitHub chỉ lưu bảng và biểu đồ, không nhúng ảnh lá.
 
 ## Phân công nhóm
 
@@ -76,7 +98,11 @@ Bộ dữ liệu cục bộ có **6.456 tệp JPG** thuộc ba dạng ảnh. Đ�
 | `Potato___healthy` | 152 | 152 | 152 | 456 |
 | **Tổng** | **2.152** | **2.152** | **2.152** | **6.456** |
 
-GitHub không chứa ảnh hoặc tệp ZIP. Sau khi clone, đặt ảnh theo mẫu `data/raw/<dạng ảnh>/<thư mục nhãn>/<tên ảnh gốc>.JPG`. Ba thư mục dạng ảnh là `color`, `grayscale` và `segmented`. Giữ nguyên ảnh gốc và ghi kết quả vào `outputs/`.
+GitHub không chứa ảnh hoặc tệp ZIP. Sau khi clone, đặt ảnh theo mẫu `data/raw/<dạng ảnh>/<thư mục nhãn>/<tên tệp>`. Giữ nguyên ảnh gốc và ghi kết quả vào `outputs/`.
+
+Để ghép ba phiên bản của cùng một ảnh, đối chiếu nhãn và tên tệp. Hai thư mục `color` và `grayscale` dùng tên `<tên ảnh>.JPG`, còn `segmented` dùng `<tên ảnh>_final_masked.jpg`.
+
+Ảnh trong `grayscale` được lưu với ba kênh giống nhau. Khi cần ma trận xám 8 bit để đối chiếu với M1, dùng `cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)` để nhận mảng `uint8` kích thước 256 × 256.
 
 ## Cấu trúc dự án
 
@@ -90,16 +116,33 @@ AgriLeaf-Potato-Disease/
 ├── docs/              Tài liệu kỹ thuật
 ├── reports/           Báo cáo và bảng so sánh
 ├── CHECKLIST.md       Tiến độ nghiệm thu
+├── environment.yml    Môi trường Conda agrileaf
 ├── requirements.txt   Thư viện Python
 └── README.md
 ```
 
 ## Chuẩn bị môi trường
 
-Dự án dùng Python 3 với NumPy, OpenCV, Matplotlib, SciPy và scikit-image. Để cài các thư viện trong [requirements.txt](requirements.txt), chạy lệnh sau từ thư mục gốc của dự án khi đã chọn môi trường Python phù hợp.
+Chạy các lệnh từ thư mục gốc của dự án. Nếu dùng Conda, tạo môi trường Python 3.11 một lần bằng [environment.yml](environment.yml). Conda sẽ cài các thư viện trong [requirements.txt](requirements.txt).
+
+```bash
+conda env create -f environment.yml
+conda activate agrileaf
+```
+
+Nếu đã có môi trường `agrileaf`, chạy `conda activate agrileaf` rồi cập nhật thư viện bằng lệnh dưới đây. Bạn cũng có thể dùng lệnh này trong một môi trường Python 3.11 có sẵn.
 
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+Kiểm tra các gói đã cài và mở JupyterLab trong môi trường đang dùng.
+
+```bash
+python -m pip check
+python -m jupyter lab
+```
+
+Nếu mở Jupyter từ môi trường khác, đăng ký kernel một lần trong `agrileaf` bằng `python -m ipykernel install --user --name agrileaf --display-name "Python (agrileaf)"`. Sau đó chọn **Python (agrileaf)** trong notebook.
 
 Hiện chưa có chương trình chạy toàn bộ quy trình xử lý ảnh.

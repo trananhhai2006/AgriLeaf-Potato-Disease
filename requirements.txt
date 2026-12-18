@@ -3,3 +3,8 @@ opencv-python
 matplotlib
 scipy
 scikit-image
+pandas
+pillow
+jupyterlab
+ipykernel
+pytest
