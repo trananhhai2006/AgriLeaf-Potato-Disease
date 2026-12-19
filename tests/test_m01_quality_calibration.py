@@ -2,9 +2,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from modules import m01_quality_calibration as cal
-from modules.m01_v2_experiment import synth_ids
-from modules.m01_v2_evaluation import binary
+from experiments.m01 import calibration as cal
+from experiments.m01.baseline import synth_ids
+from experiments.m01.calibration import binary
 
 
 def example():

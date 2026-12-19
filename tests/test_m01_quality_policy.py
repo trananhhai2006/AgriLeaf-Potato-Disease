@@ -1,8 +1,8 @@
 import pytest
 import numpy as np
-from modules import m01_quality_policy as pol
-from modules import m01_quality_calibration as cal
-from modules import m01_quality_v2 as v
+from experiments.m01 import reference as pol
+from experiments.m01 import calibration as cal
+from experiments.m01 import reference as v
 
 
 @pytest.mark.parametrize("key,target", [

@@ -103,7 +103,8 @@ def test_same_name_in_two_labels(tmp_path):
         (source / label).mkdir(parents=True)
         for name in ["same.JPG", "second.jpg"]:
             Image.new("RGB", (8, 5), (value,)*3).save(source / label / name)
-    assert m.run(source, out)["images"] == 4
+    from experiments.m01.baseline import run
+    assert run(source, out)["images"] == 4
     assert len(pd.read_csv(out / "quality.csv")) == 4
     for label, value in (("a", 0), ("b", 255)):
         folder = out / label / "same.JPG"

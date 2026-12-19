@@ -81,14 +81,17 @@ def verify() -> None:
         assert all(abs(values[k]-selected.at[name, k]) < 1e-12 for k in m.METRICS)
         assert all(saved["after"][k] == v for k, v in m.diagnose(values, limits).items())
     assert errors.max() < 1e-12
-    files = [f for f in m.OUTPUT.rglob("*") if f.is_file()]
+    files = [f for f in m.OUTPUT.rglob("*") if f.is_file() and not f.is_relative_to(m.OUTPUT / "assessment")]
     report = dict(color=digest(m.image_paths()), raw=digest(list(m.SOURCE.parent.rglob("*.jpg"))),
                   m01=digest(files), n=len(files))
     before = m.ROOT / "outputs/m02_inputs.json"
     if before.exists():
         assert json.loads(before.read_text()) == report
     report.update(verified=len(df), max_errors=errors.tolist(), seconds=perf_counter()-start)
-    ex.save_json(ex.OUT / "verification.json", report)
+    # Chỉ đọc hồ sơ M2 đã nghiệm thu.
+    target = m.OUTPUT / "assessment"
+    target.mkdir(parents=True, exist_ok=True)
+    ex.save_json(target / "verification_m02.json", report)
     print(report)
 
 

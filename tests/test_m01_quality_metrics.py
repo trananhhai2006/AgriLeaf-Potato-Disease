@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 from modules import m01_quality as old
-from modules import m01_quality_metrics as q
+from modules.m01_core import advanced_metrics as q
 
 
 @pytest.mark.parametrize("value", [0, 120, 255])
