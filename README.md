@@ -25,6 +25,8 @@ Run `python -m modules.m01_quality` to assess the original color images. Module 
 
 Run `python -m modules.m02_experiment` after M1 with the matching local segmented images available. Under fixed M1 thresholds, 163 images retained at least one flag. The color masks are estimates without independent lesion annotations. See [M2 validation](docs/MODULE_02_ACCEPTANCE.md).
 
+[M1 V2](docs/MODULE_01_V2_ACCEPTANCE.md) adds whole-image, leaf and local quality profiles. Technical checks passed for all 2,152 images. The [synthetic evaluation](docs/M01_V1_V2_COMPARISON.md) covers controlled degradations. Independent human review is pending.
+
 **Author and project context** · [Tran Anh Hai](https://github.com/trananhhai2006) · Image processing. Group project. See the original Vietnamese documentation below for scope and credits.
 
 ---
@@ -42,6 +44,14 @@ Run `python -m modules.m02_experiment` after M1 with the matching local segmente
 AgriLeaf hướng đến việc xác định vị trí và đường biên của vùng nghi có vết bệnh trên ảnh lá khoai tây. Nhóm sẽ so sánh kết quả trên lá bị bệnh và lá khỏe để kiểm tra khi nào thuật toán nhầm gân lá hoặc mép lá với vết bệnh.
 
 **Tiến độ** — Đã nghiệm thu [M1](docs/MODULE_01_ACCEPTANCE.md) và [M2](docs/MODULE_02_ACCEPTANCE.md). M3–M7 chưa triển khai. Xem [checklist](CHECKLIST.md).
+
+## M1 V2 · Đánh giá chất lượng nâng cao
+
+**Đã nghiệm thu kỹ thuật. Đang chờ đánh giá độc lập trên ảnh thật.** V2 giữ nguyên bốn phép đo M1 V1, bổ sung các chỉ số trong lá và sáu bản đồ cục bộ. Trong 2.152 ảnh, 547 ảnh có cờ chất lượng mở rộng và 277 ảnh cần rà soát theo bộ điều phối. Hai nhóm có giao nhau. Các khuyến nghị không tự chạy bộ lọc.
+
+- Xem [biên bản và lệnh tái lập](docs/MODULE_01_V2_ACCEPTANCE.md), [công thức](docs/M01_QUALITY_METRICS.md), [điều tra 104 ca nghi mờ và so sánh V1–V2](docs/M01_V1_V2_COMPARISON.md).
+- Sau khi đã có kết quả trong `outputs/m01_v2/`, dùng `python tests/verify_m01_v2.py` để đọc lại kết quả và `python tests/run_m01_v2_notebooks.py` để chạy ba sổ từ nhân mới. Dữ liệu cục bộ và đầu ra V1 cần được giữ nguyên.
+- Mở [sổ điều chỉnh trực tiếp](notebooks/01_v2_advanced_quality.ipynb), [sổ đánh giá](notebooks/01_v2_quality_evaluation.ipynb) hoặc [55 câu vấn đáp](docs/M01_V2_VAN_DAP.md). Người chấm độc lập chỉ dùng [hướng dẫn](docs/M01_ANNOTATION_GUIDELINE.md) và [phiếu rà soát mù](notebooks/01_v2_manual_review.ipynb).
 
 ## Chạy M2 từ kết quả M1
 

@@ -6,6 +6,9 @@ scikit-image
 pandas
 pillow
 jupyterlab
+nbclient
+nbformat
 ipykernel
 ipywidgets>=8,<9
 pytest
+psutil
