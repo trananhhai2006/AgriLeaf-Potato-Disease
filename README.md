@@ -27,6 +27,8 @@ Run `python -m modules.m02_experiment` after M1 with the matching local segmente
 
 [M1 V2](docs/MODULE_01_V2_ACCEPTANCE.md) adds whole-image, leaf and local quality profiles. Technical checks passed for all 2,152 images. The [synthetic evaluation](docs/M01_V1_V2_COMPARISON.md) covers controlled degradations. Independent human review is pending.
 
+[M1 V2.1](docs/MODULE_01_V21_ACCEPTANCE.md) provides fast, adaptive and research modes. It detected added blur in 123 of 128 previously missed mixed cases. Natural blur and mild noise still require independent review. See the [limitations](docs/M01_V21_LIMITATIONS.md).
+
 **Author and project context** · [Tran Anh Hai](https://github.com/trananhhai2006) · Image processing. Group project. See the original Vietnamese documentation below for scope and credits.
 
 ---
@@ -44,6 +46,23 @@ Run `python -m modules.m02_experiment` after M1 with the matching local segmente
 AgriLeaf hướng đến việc xác định vị trí và đường biên của vùng nghi có vết bệnh trên ảnh lá khoai tây. Nhóm sẽ so sánh kết quả trên lá bị bệnh và lá khỏe để kiểm tra khi nào thuật toán nhầm gân lá hoặc mép lá với vết bệnh.
 
 **Tiến độ** — Đã nghiệm thu [M1](docs/MODULE_01_ACCEPTANCE.md) và [M2](docs/MODULE_02_ACCEPTANCE.md). M3–M7 chưa triển khai. Xem [checklist](CHECKLIST.md).
+
+## M1 V2.1 · Phát hiện suy giảm hỗn hợp và hiệu năng
+
+**Đã nghiệm thu kỹ thuật, chờ đánh giá độc lập trên ảnh thật.** Có thể dùng [API](modules/m01_quality_v21.py) với ảnh RGB 8 bit và [cấu hình đóng gói](configs/m01_v21.json), không cần chạy lại thí nghiệm.
+
+```python
+from modules.m01_quality_v21 import assess_quality
+
+def screen(rgb, leaf_mask=None):
+    return assess_quality(rgb, leaf_mask, mode="adaptive")
+```
+
+Chọn `fast` để xem trước, `adaptive` để sàng lọc và `research` để xem bản đồ hoặc kiểm tra nhiễu nhẹ. Các cờ thô trong `quality_flags` nhận biết dấu hiệu can thiệp. Khi tích hợp, đọc thêm `policy_flags`, `uncertainty` và `review_required`. Giữ bằng chứng mờ V2 khi hai phương pháp bất đồng.
+
+- [Biên bản và lệnh tái lập](docs/MODULE_01_V21_ACCEPTANCE.md) · [Thuật toán](docs/M01_V21_ALGORITHMS.md) · [So sánh V1, V2, V2.1](docs/M01_V1_V2_V21_COMPARISON.md)
+- [Hiệu năng](docs/M01_V21_PERFORMANCE.md) · [Giới hạn](docs/M01_V21_LIMITATIONS.md) · [Bàn giao M2 V2](docs/M01_V21_M02_HANDOFF.md) · [42 câu vấn đáp](docs/M01_V21_VAN_DAP.md)
+- Sổ Jupyter về [nhiễu](notebooks/01_v21_noise_optimization.ipynb), [chiếu sáng](notebooks/01_v21_illumination_optimization.ipynb), [suy giảm hỗn hợp và điều chỉnh trực tiếp](notebooks/01_v21_mixed_degradation.ipynb) và [đánh giá cuối](notebooks/01_v21_final_evaluation.ipynb).
 
 ## M1 V2 · Đánh giá chất lượng nâng cao
 
