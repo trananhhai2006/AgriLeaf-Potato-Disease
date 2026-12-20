@@ -46,7 +46,7 @@ def run() -> None:
                         light_sum=float(np.abs(d[:, 0]).sum()),
                     )
                 )
-    write(STUDY / "candidate_colors.csv", rows)
+    write(STUDY / "optimization/candidate_colors.csv", rows)
     grouped = (
         pd.DataFrame(rows)
         .groupby("band")
@@ -59,7 +59,7 @@ def run() -> None:
         )
     )
     grouped[["ab", "light"]] = grouped[["ab", "light"]].div(grouped.pixels, axis=0)
-    write(STUDY / "band_summary.csv", grouped.reset_index())
+    write(STUDY / "optimization/band_summary.csv", grouped.reset_index())
     print(grouped)
 
 

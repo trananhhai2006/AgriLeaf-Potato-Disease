@@ -11,9 +11,10 @@ import numpy as np
 from . import m01_quality as m
 from ._image import Image, Mask, check_image
 from .m03_core.config import locked, checked, digest
-from .m03_core.evaluation import compare, zones
+from .m03_core.evaluation import zones
 from .m03_core.histogram import valid, distribution
-from .m03_core.policy import profile, problems, screen, suggest
+from .m03_core.policy import profile, problems, suggest
+from .m03_core.decision import choose, probe, illumination_range
 
 __all__ = ["process_histogram"]
 
@@ -96,34 +97,27 @@ def process_histogram(
         issues = problems(pre, f, cfg)
     if before["review_required"] or any(f.get(k) for k in hazards):
         reasons.append("Cần kiểm tra chất lượng M1")
-    old = m.diagnose(before["quality_metrics"], cfg["legacy"])
     start_policy = perf_counter()
-    chosen = "identity"
-    rgb = image.copy()
-    after = before
+    picked = None
     trials = []
-    if not reasons and issues:
-        trials, images = screen(image, leaf_mask, lesion_mask, pre, issues, cfg)
-        for row in trials:
-            method = row["method"]
-            if row["reasons"]:
-                continue
-            trial = assess(images[method], True)
-            current = m.diagnose(trial["quality_metrics"], cfg["legacy"])
-            if trial["review_required"] or any(
-                v and not f.get(k) for k, v in trial["policy_flags"].items()
-            ):
-                row["reasons"].append("M1")
-            if any(v and not old.get(k) for k, v in current.items()):
-                row["reasons"].append("legacy")
-            if not row["reasons"]:
-                rgb, chosen, after = images[method], method, trial
-                break
+    rgb, after = image.copy(), before
+    if issues and not reasons:
+        rgb, after, picked, trials = choose(
+            image, leaf_mask, lesion_mask, pre, issues, before, cfg, assess
+        )
+    chosen = picked["method"] if picked else "identity"
+    ref = cfg["adaptive"]
+    ref_id = f"{ref['ref']}_{ref['size']}" if chosen == "match" else None
+    parameters = {k: cfg[k] for k in ("grid", "clip", "window", "strength", "reference", "feather")}
+    if picked:
+        parameters.update(picked["parameters"])
+    parameters.update(strength=parameters.get("alpha", 0.0), reference=ref_id)
+    parameters.setdefault("alpha", 0.0)
     policy_ms = 1000 * (perf_counter() - start_policy)
     t = m.rgb_to_gray(rgb)
     h, _, cdf = distribution(y)
     h2, _, cdf2 = distribution(t)
-    watch = compare(image, rgb, leaf_mask, lesion_mask)
+    watch = picked["metrics"] if picked else probe(image, rgb, leaf_mask, lesion_mask)
     msg = (
         "Giữ để rà soát"
         if reasons
@@ -149,9 +143,16 @@ def process_histogram(
         cdf_before=cdf,
         cdf_after=cdf2,
         method=chosen,
-        parameters={
-            k: cfg[k] for k in ("grid", "clip", "window", "strength", "reference", "feather")
-        },
+        parameters=parameters,
+        selected_method=chosen,
+        blending_alpha=parameters["alpha"],
+        selected_reference=ref_id,
+        inherited_review=bool(audit or r["review_required"]),
+        m3_review=bool(reasons and not (audit or r["review_required"])),
+        processing_uncertainty=bool(trials and not picked),
+        illumination_metrics=dict(
+            before=illumination_range(before), after=illumination_range(after)
+        ),
         m1_before=before,
         m1_after=after,
         audit=audit,

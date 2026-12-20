@@ -67,7 +67,7 @@ def stability(qa: pd.DataFrame) -> None:
                 delta_severity=t - s if s is not None and t is not None else None,
             )
         )
-    write(STUDY / "stability.csv", results)
+    write(STUDY / "optimization/stability.csv", results)
 
 
 def report() -> None:
@@ -94,7 +94,15 @@ def report() -> None:
                 "median_ms": t.api_ms.median(),
                 "p95_ms": t.api_ms.quantile(0.95),
             }
-            for method in ("identity", "match", "equal", "clahe", "leaf_clahe", "local"):
+            for method in (
+                "identity",
+                "match",
+                "equal",
+                "clahe",
+                "leaf_clahe",
+                "regional",
+                "local",
+            ):
                 g[method] = (t.method == method).sum()
             for k in [*m.METRICS, "rms", "lap", "ten", "dct_noise", "black", "white", "cnr"]:
                 for side in ("before", "after"):
@@ -111,14 +119,8 @@ def report() -> None:
                 g[k] = t[k].mean()
             groups.append(g)
     write(OUT / "group_statistics.csv", groups)
-    trials = read("method_comparison")
-    small = trials[trials["flags"].notna()][["image_id", "split", "method", "flags"]].copy()
-    small["trial"] = small.method
-    small["method"] = "experiment"
-    small = small.rename(columns={"flags": "reason"})
-    failures = pd.read_csv(STUDY / "rejected.csv")
-    examples = pd.concat([failures, small], ignore_index=True)
-    write(OUT / "failure_cases.csv", examples)
+    failures = pd.read_csv(STUDY / "optimization/rejected.csv")
+    write(OUT / "failure_cases.csv", failures)
     chosen = list(df.groupby("method").head(2).image_id)
     chosen += list(df[df.audit].head(2).image_id)
     chosen += list(df[df.rejected].head(2).image_id)

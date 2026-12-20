@@ -18,7 +18,7 @@ def checked(doc: dict) -> dict:
     if not isinstance(doc, dict) or not isinstance(doc.get("parameters"), dict):
         raise ValueError("Thiếu cấu hình đã khóa")
     cfg = doc["parameters"]
-    if cfg.get("version") != "1.0" or digest(cfg) != doc.get("sha256"):
+    if cfg.get("version") != "2.0" or digest(cfg) != doc.get("sha256"):
         raise ValueError("Sai mã băm M3")
     return cfg
 

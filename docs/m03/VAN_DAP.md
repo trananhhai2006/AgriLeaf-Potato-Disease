@@ -1,4 +1,6 @@
-# 78 câu vấn đáp Module 3
+# 110 câu vấn đáp Module 3
+
+Các câu 1–78 dùng số liệu và quy tắc của V1. Các câu 79–110 cập nhật V2.
 
 ## Mức xám và tích lũy
 
@@ -167,3 +169,69 @@
 77. **M4 lấy đúng hình học từ đâu?** Đọc ma trận xám và RGB trong thư mục M3, tra đường dẫn mặt nạ M2 cùng mã từ bảng bàn giao.
 
 78. **Tại sao không lọc luôn khi có cờ muối tiêu?** M3 chỉ chuyển khuyến nghị. So lọc trung vị với giữ nguyên và kiểm tra chi tiết nhỏ thuộc phạm vi M4.
+
+## Tối ưu và phản biện V2
+
+79. **Vì sao V1 chưa vượt giữ nguyên trên 165 biến thể cũ?** Trong 140 lần giữ nguyên có 115 trường hợp tồn tại phương án PSNR cao hơn, còn một số phép đã chọn lại làm xấu ảnh. Cờ an toàn và mục tiêu phục hồi đo các khía cạnh khác nhau.
+
+80. **Độ hụt lựa chọn lý tưởng tính thế nào?** Lấy PSNR lớn nhất trên cùng biến thể trừ PSNR phương án thực thi. Với MAE, lấy sai số thực thi trừ sai số nhỏ nhất.
+
+81. **Vì sao không đưa lựa chọn lý tưởng vào API?** Điểm phục hồi cần ảnh ngay trước suy giảm. Ảnh này không có trong tình huống vận hành.
+
+82. **Có thể ghép ba giá trị tối ưu thành một kết quả ảnh duy nhất không?** Không bảo đảm. Phương án tối đa SSIM có thể khác phương án tối thiểu MAE.
+
+83. **Vì sao phải chạy lại mã tại một commit cụ thể?** Tham số cũ không đủ tái tạo thứ tự xét ứng viên và điều kiện bác. Mã đã cố định cùng cấu hình cho phép đối chứng đúng phiên bản.
+
+84. **Tại sao bỏ trường m1_after khi tạo biến thể mới?** Báo cáo đó mô tả đầu vào chưa thêm suy giảm. Cả hai bên chỉ dùng chẩn đoán trên biến thể và thông tin hợp đồng cần thiết.
+
+85. **Tỷ lệ trộn 0,35 có nghĩa gì với mức 90 đề xuất lên 130?** Trước chặn miền và bảo vệ tối, tăng 0,35 × 40 = 14 mức, thu 104.
+
+86. **Cường độ danh nghĩa khác cường độ thực tại một điểm thế nào?** Trọng số tối, khoảng cách tới mép và giới hạn miền màu cùng có thể làm giảm mức dịch.
+
+87. **Vì sao thử lại mức 0,15?** Một phép mạnh có ích về phơi sáng nhưng vượt giới hạn màu có thể vẫn dùng được khi pha nhẹ hơn. Số lần thử được giới hạn.
+
+88. **Tại sao dùng hàm bậc ba khi bảo vệ tối?** Hàm có đạo hàm bằng 0 tại hai đầu, tránh thay đổi đột ngột tốc độ pha ở ngưỡng.
+
+89. **Điểm V bằng 50 có được nâng sáng trong luồng chính không?** Không. Trọng số bảo vệ ở đó bằng 0, kể cả khi bảng khớp yêu cầu tăng sáng.
+
+90. **Nếu vùng bóng trùng vùng nghi tổn thương thì sao?** Không thể phân biệt chắc chắn từ cường độ. Quy tắc bảo vệ có thể giữ luôn phần bóng cần hiệu chỉnh.
+
+91. **Vì sao bỏ hai đuôi khi khớp lượng tử?** Những lượng tử gần 0 và 1 ít điểm và nhạy với cắt mức. Dùng 19 mốc nội bộ giúp giảm ảnh hưởng cực trị.
+
+92. **Có thể có hai mốc lượng tử nguồn bằng nhau không?** Có khi một mức chiếm nhiều điểm. Giữ vị trí đầu để trục nội suy tăng nghiêm ngặt.
+
+93. **Giới hạn độ dốc bảng tra có bảo đảm mọi mức nguyên đều khác nhau không?** Không. Sau làm tròn hai mức liền nhau vẫn có thể trùng.
+
+94. **Ngân hàng trung vị 32 ảnh có thay tệp chuẩn vàng không?** Không. Tệp vàng giữ nguyên cho minh họa, đối chứng và thước đo dịch chuyển chung.
+
+95. **Tại sao nghiệm tốt nhất theo thứ hạng khác nghiệm có MAE nhỏ nhất?** Quy tắc xét cả MSE và MAE trong lá. Các đại lượng được chuyển thành hạng để tránh lệch đơn vị.
+
+96. **Thêm ảnh cùng phân bố vào ngân hàng có nguy cơ gì?** Ảnh lặp có thể dịch trung vị và trọng số chung. Kiểm tra mã nguồn, băm điểm và trùng hàng sau chuẩn hóa.
+
+97. **Số ô 6×6 trong dịch vùng khác lưới CLAHE thế nào?** Một bên ước lượng dịch trung vị rồi nội suy. Bên kia dựng cả bảng tích lũy đã cắt tần số cho mỗi ô.
+
+98. **Một ô có quá ít lá ngoài ứng viên sẽ nhận gì?** Nếu dưới một phần tư ô thì đặt dịch ở tâm bằng 0. Ô lân cận vẫn có thể tác động qua nội suy.
+
+99. **Vì sao tránh áp CLAHE mạnh lên vùng nhiễu?** Độ dốc bảng ánh xạ cao có thể biến dao động nhỏ thành cấu trúc nổi bật giả.
+
+100. **Tại sao số đo Haar và DCT có thể trái chiều?** Một phép dùng hiệu chéo trên khối đủ lá, phép kia phản ánh phân bố hệ số cosin. Cạnh, nén và lượng tử hóa tác động khác nhau.
+
+101. **Khi nào ngưỡng an toàn có thể chặn một ứng viên có PSNR cao?** Khi ứng viên khớp nền tốt nhưng làm biến dạng sắc lá, mất biên ứng viên hoặc tăng chỉ báo nhiễu.
+
+102. **Pareto tối ưu nghĩa là gì ở đây?** Một phương án không bị phương án khác tốt ít nhất bằng nó ở mọi mục tiêu và tốt hơn ở ít nhất một mục tiêu. Luồng chính dùng phủ quyết và thứ tự lợi ích, chưa xây dựng biên Pareto.
+
+103. **Vì sao tách sàng lọc nhanh khỏi đo sâu?** Tránh gọi M1 nghiên cứu cho ứng viên không có lợi ích sơ bộ. Bảng số đo trống có nghĩa chưa đánh giá sâu.
+
+104. **Vì sao MAE và PSNR có thể thay đổi trái chiều?** PSNR phụ thuộc bình phương sai số nên nhạy với vài sai số lớn. MAE tính sai số tuyến tính.
+
+105. **Lấy trung bình PSNR có giống tính PSNR từ MSE trung bình không?** Không vì logarit phi tuyến. Báo cáo tính PSNR từng ảnh rồi lấy trung bình.
+
+106. **Khoảng tin cậy MAE chứa 0 nói gì?** Dữ liệu chưa loại trừ khả năng sai khác trung bình bằng 0 dưới phép lấy mẫu lại theo nguồn. Không thể khẳng định lợi ích MAE ổn định.
+
+107. **Vì sao tập giữ riêng chỉ có 25 đơn vị lấy mẫu dù có 825 dòng mỗi phương pháp?** Ba mươi ba biến thể cùng nguồn phụ thuộc nhau. Mỗi lần lấy mẫu lại giữ nguyên cả nhóm 33.
+
+108. **Cách đánh giá ít làm xấu ảnh hơn nhưng vẫn có rủi ro lớn là gì?** Đếm tỷ lệ giảm, xem phân vị thấp và kiểm ca tệ nhất. V2 có ít ca giảm hơn nhưng mức giảm lớn nhất nghiêm trọng hơn V1.
+
+109. **Bất định xử lý khác yêu cầu rà soát kế thừa ra sao?** Bất định có thể chỉ do không ứng viên nào đạt. Rà soát kế thừa xuất phát từ cảnh báo và hồ sơ trước M3, phải bảo toàn khi bàn giao.
+
+110. **M4 cần giữ thông tin nào để so tác động của lọc sau chuẩn hóa?** Ghi mã nguồn, phép chọn, cường độ, tham chiếu, mặt nạ và số đo nhiễu cùng biên của M3 để so cùng miền sau lọc.

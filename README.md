@@ -12,7 +12,7 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 |---|---|---|
 | M1 | Image Quality Assessment – Đánh giá chất lượng ảnh | Nghiệm thu kỹ thuật, 0/260 phiếu độc lập |
 | M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
-| M3 | Histogram Processing – Xử lý biểu đồ mức xám | Nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
+| M3 | Histogram Processing – Xử lý biểu đồ mức xám | Thuật toán 2.0 đã nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
 | M4 | Spatial Filtering – Lọc miền không gian | Chưa triển khai |
 | M5 | Frequency Filtering – Lọc miền tần số | Chưa triển khai |
 | M6 | Edge & Sharpening – Dò biên và làm nét | Chưa triển khai |
@@ -66,7 +66,7 @@ out = process_histogram(result["rgb"], result["leaf_mask"], result["lesion_mask"
 print(out["method"], out["review_required"], out["decision"])
 ```
 
-M3 giữ nguyên 1.611 ảnh, khớp độ sáng 532 ảnh và áp dụng cân bằng thích ứng giới hạn tương phản trên 9 ảnh. Toàn bộ 483 ảnh hậu kiểm M2 được giữ nguyên. Cảnh báo theo ngưỡng cũ giảm từ 307 xuống 250 ảnh. Trên giả lập giữ riêng, chính sách tự động chưa vượt giữ nguyên về mức phục hồi trung bình. Xem [kết quả và cách tái lập](docs/m03/EXPERIMENTS.md) và [hợp đồng M4](docs/m03/INTEGRATION_GUIDE.md).
+M3 dùng chính sách thích ứng 2.0. Trong 2.152 ảnh, 1.533 ảnh giữ nguyên, 377 ảnh khớp độ sáng, 120 ảnh dịch sáng theo vùng, 115 ảnh dùng CLAHE và 7 ảnh cân bằng toàn khung. Cả 518 ca rà soát đều giữ nguyên. Số ảnh có cảnh báo theo ngưỡng cũ giảm từ 307 xuống 243. Trên 825 biến thể giữ riêng từ 25 nguồn, PSNR trung bình đạt 19,151 dB so với 19,025 dB khi giữ nguyên và 19,086 dB ở V1. Bóng cục bộ còn kém hơn giữ nguyên. Kiểm chứng ảnh thực tế đang chờ người đánh giá. Xem [kết quả và cách tái lập](docs/m03/EXPERIMENTS.md) và [hợp đồng M4](docs/m03/INTEGRATION_GUIDE.md).
 
 ## Thực hành và kết quả
 
@@ -85,7 +85,7 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |
 | `modules/m03_histogram.py`, `modules/m03_core/` | API M3, biểu đồ, ánh xạ và điều phối theo rủi ro |
-| `experiments/m03/`, `docs/m03/` | [Tham chiếu](docs/m03/REFERENCE_SELECTION.md), [hạn chế](docs/m03/LIMITATIONS.md) và [78 câu vấn đáp](docs/m03/VAN_DAP.md) |
+| `experiments/m03/`, `docs/m03/` | [Tham chiếu](docs/m03/REFERENCE_SELECTION.md), [hạn chế](docs/m03/LIMITATIONS.md) và [110 câu vấn đáp](docs/m03/VAN_DAP.md) |
 | `experiments/m02/`, `docs/m02/` | [Tái lập](docs/m02/EXPERIMENTS.md), [hạn chế](docs/m02/LIMITATIONS.md) và [66 câu vấn đáp](docs/m02/VAN_DAP.md) |
 | `experiments/m01/` | Chạy lô, đối chứng, đo hiệu năng và rà soát mù |
 | `tests/` | Kiểm thử và xác minh độc lập |

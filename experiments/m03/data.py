@@ -162,7 +162,7 @@ def audit() -> None:
         records.append(item)
         if i % 500 == 0:
             print(i, flush=True)
-    write(STUDY / "input.csv", records)
+    write(STUDY / "optimization/input.csv", records)
     print(rows.groupby("split").audit.agg(["size", "sum"]))
 
 

@@ -72,6 +72,22 @@ def one(row) -> tuple:
         image=row.image,
         folder=folder.relative_to(OUT).as_posix(),
         m02_folder=row.folder,
+        alpha=r["blending_alpha"],
+        reference_id=r["selected_reference"],
+        inherited_review=r["inherited_review"],
+        m3_review=r["m3_review"],
+        processing_uncertainty=r["processing_uncertainty"],
+        **{
+            k: r["preservation"][k]
+            for k in (
+                "noise_ratio",
+                "mad_ratio",
+                "haar_ratio",
+                "edge_ratio",
+                "candidate_edge",
+                "dark_change",
+            )
+        },
         mask_status=row.mask_status,
         gamma=row.gamma,
         review=r["review_required"],
@@ -114,6 +130,12 @@ def run(workers: int = 2) -> None:
         raise ValueError("Ngưỡng M1 đã thay đổi")
     if set(rows[rows.audit].image_id) != set(cfg["audit_ids"]):
         raise ValueError("Danh sách hậu kiểm đã đổi")
+    if (
+        not (STUDY / "v1" / "run.json").exists()
+        or not (STUDY / "optimization" / "locked.json").exists()
+    ):
+        raise RuntimeError("Cần bản đối chứng và cấu hình đã khóa")
+    save(OUT / "parameters.json", dict(parameters=cfg, sha256=digest(cfg)))
     start = perf_counter()
     all_rows = []
     with ThreadPoolExecutor(workers) as pool:
@@ -152,7 +174,7 @@ def run(workers: int = 2) -> None:
     )
     write(OUT / "benchmark.csv", times)
     write(OUT / "histogram_statistics.csv", [entry for row in all_rows for entry in row[4]])
-    write(STUDY / "rejected.csv", [entry for row in all_rows for entry in row[5]])
+    write(STUDY / "optimization/rejected.csv", [entry for row in all_rows for entry in row[5]])
     elapsed = perf_counter() - start
     mem = psutil.Process().memory_info()
     report = dict(

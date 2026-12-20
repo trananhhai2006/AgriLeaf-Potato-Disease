@@ -1,216 +1,130 @@
-"""Đối chứng cùng nguồn, không hồi tiếp thông số từ xác thực hoặc giữ riêng."""
+"""Kiểm chứng chéo đường đo thực nghiệm với API, đo hai bản trên cùng máy."""
+
+from __future__ import annotations
 
 from time import perf_counter
-
+import json
 import cv2
 import numpy as np
 import pandas as pd
-from skimage import exposure
+import psutil
 
 from modules.m03_histogram import process_histogram
-from modules.m03_core.config import locked
-from modules.m03_core.histogram import distribution, distances, equal_lut, match_lut
-from modules.m03_core.local import tiled
-from modules.m03_core.transforms import render
-from modules.m03_core.evaluation import restoration, compare, zones, span
-from .data import OUT, STUDY, m, write, load, sources
-from .synthetic import degrade, SEED, TYPES
+from modules.m03_core.evaluation import restoration
+from .cohort import WORK, OLD, SEED, frozen, variants, clean_report, check_lock
+from .data import load, write, save, sources, OUT
+from .evaluate import KEYS
 
 
-def subset(n: int) -> pd.DataFrame:
-    """Chọn cùng số nguồn không hậu kiểm mỗi tập, độc lập với nhãn và kết quả."""
-    a = sources().query("not audit and split!='calibration'").sort_values("image_id")
-    return pd.concat([g.sample(n, random_state=SEED) for _, g in a.groupby("split")])
-
-
-def simulate(n: int = 5) -> None:
-    """Nhiễu và bóng thêm sau M2, giữ mặt nạ và thông tin lịch sử M2 cố định."""
+def paired():
+    """Cùng phạm vi nghiên cứu, luân phiên thứ tự để giảm thiên lệch do lần đầu."""
+    cfg = check_lock()
     cv2.setNumThreads(1)
-    cfg = locked()
-    rows = []
-    for row in subset(n).itertuples():
-        x, y, a, b, r = load(row)
-        for kind in TYPES:
-            for level in range(3):
-                z = degrade(x, row.image_id, kind, level)
-                raw = m.rgb_to_gray(z)
-                decision = process_histogram(z, a, b, r)
-                for method in ("identity", "match", "clahe", "leaf_clahe", "policy"):
-                    if method == "policy":
-                        target = decision["gray"]
-                    elif method == "identity":
-                        target = raw
-                    else:
-                        leaf = method == "leaf_clahe"
-                        corrected = render(
-                            z,
-                            "clahe" if leaf else method,
-                            cfg,
-                            a,
-                            b,
-                            scope="soft" if leaf else "lut" if method == "match" else "global",
-                            strength=cfg["strength"],
-                        )
-                        target = m.rgb_to_gray(corrected)
-                    rows.append(
-                        dict(
-                            image_id=row.image_id,
-                            split=row.split,
-                            kind=kind,
-                            level=level + 1,
-                            method=method,
-                            chosen=decision["method"] if method == "policy" else method,
-                            review=decision["review_required"] if method == "policy" else None,
-                            leaf_mae=float(np.abs(target[a].astype(float) - y[a]).mean()),
-                            span_error=abs(span(target, a) - span(y, a)),
-                            **restoration(y, target),
-                        )
-                    )
-        print(row.split, row.image_id, len(rows), flush=True)
-    df = pd.DataFrame(rows)
-    assert df.groupby("image_id").split.nunique().max() == 1
-    write(OUT / "synthetic_evaluation.csv", df)
-    table = df.groupby(["split", "method"])[
-        ["mae", "psnr", "ssim", "span_error", "leaf_mae"]
-    ].mean()
-    print(table.round(5))
-    table.to_csv(STUDY / "restoration.csv")
-
-
-def variants(x, a, b, r, cfg):
-    """Các phép thử riêng biệt, giữ nguyên mặt nạ."""
-
-    def test(key, method, scope="global", space="safe", weight=1.0, **kw):
-        t = perf_counter()
-        z = render(x, method, dict(cfg, **kw), a, b, scope=scope, space=space, strength=weight)
-        return key, z, (perf_counter() - t) * 1000
-
-    yield test("identity", "identity")
-    yield test("equal", "equal")
-    for mode in ("golden", "mean", "nearest", "median", "robust"):
-        yield test("match_" + mode, "match", "lut", reference=mode)
-    yield test("local", "local", window=cfg["window"])
-    yield test("ahe", "ahe", grid=8)
-    yield test("clahe_2_8", "clahe", grid=8, clip=2.0)
-    yield test("clahe_opencv", "clahe", grid=8, clip=40.0)
-    yield test("clahe_selected", "clahe")
-    for scope in ("lut", "hard", "soft", "other"):
-        yield test("leaf_" + scope, "equal", scope)
-    yield test("leaf_clahe", "clahe", "soft")
-    for space in ("gray", "RGB", "Y", "L", "V", "safe"):
-        yield test("color_" + space, "clahe", space=space, weight=cfg["strength"])
-    key, z, ms = test("adaptive_clip", "clahe", weight=cfg["strength"])
-    # Giảm một lần giới hạn theo tỷ số nhiễu trên cùng vùng.
-    t = perf_counter()
-    stats = compare(x, z, a, b)
-    if stats["noise_ratio"] > cfg["max"]["noise_ratio"]:
-        z = render(x, "clahe", dict(cfg, clip=cfg["clip"] / 2), a, b, strength=cfg["strength"])
-    ms += 1000 * (perf_counter() - t)
-    yield key, z, ms
-    t = perf_counter()
-    metrics = compare(x, z, a, b)
-    if any(metrics[k] > cfg["max"][k] for k in ("noise_ratio", "mad_ratio")):
-        z = x
-    yield "noise_guard", z, ms + 1000 * (perf_counter() - t)
-    result = process_histogram(x, a, b, r, "research")
-    yield "policy", result["rgb"], result["processing_time_ms"]
-
-
-def study(n: int = 12) -> None:
-    """Cấu trúc và màu trên cùng điểm. Không có nhãn tổn thương chuẩn."""
-    cv2.setNumThreads(1)
-    cfg = locked()
-    rows = []
-    checks = []
-    for row in subset(n).itertuples():
-        x, y, a, b, r = load(row)
-        initial = zones(y, a, b)
-        base = distribution(y, a)[1]
-        for key, z, ms in variants(x, a, b, r, cfg):
-            t = m.rgb_to_gray(z)
-            watch = compare(x, z, a, b)
-            detail = zones(t, a, b)
-            reasons = []
-            if key == "equal" and t.mean() / 255 > cfg["legacy"]["bright"]:
-                reasons.append("bright_equal")
-            if initial["cnr"] is not None and detail["cnr"] < initial["cnr"]:
-                reasons.append("candidate_contrast")
-            if (
-                watch["candidate_edge"] is not None
-                and watch["candidate_edge"] < cfg["min"]["candidate_edge"]
-            ):
-                reasons.append("candidate_edge")
-            for k, v in cfg["max"].items():
-                if watch[k] is not None and watch[k] > v:
-                    reasons.append(k)
-            if watch["edge_ratio"] < cfg["min"]["edge_ratio"]:
-                reasons.append("edge_loss")
-            if key == "ahe" and watch["gradient_ratio"] > cfg["max"]["noise_ratio"]:
-                reasons.append("strong_ahe")
-            if key.startswith("match") and watch["delta_ab"] > cfg["max"]["delta_ab"]:
-                reasons.append("reference_risk")
-            rows.append(
-                dict(
-                    image_id=row.image_id,
-                    split=row.split,
-                    method=key,
-                    transform_ms=ms,
-                    flags="|".join(reasons),
-                    **m.measure(t),
-                    **watch,
-                    **detail,
-                    light_span=span(t, a),
-                    leaf_rms=t[a].std(),
-                    **distances(base, distribution(t, a)[1]),
-                )
-            )
-        h, p, _ = distribution(y)
-        target = np.asarray(cfg["bank"][0])
-        start = perf_counter()
-        for _ in range(20):
-            distribution(y)
-        elapsed = (perf_counter() - start) * 50
-
-        def err(x1, x2):
-            return int(np.abs(x1.astype(int) - x2.astype(int)).max())
-
-        ref = np.repeat(np.arange(256, dtype=np.uint8), target).reshape(1, -1)
-        sk = exposure.match_histograms(y, ref)
-        checks.append(
-            dict(
-                image_id=row.image_id,
-                histogram_ms=elapsed,
-                eq_cv=err(equal_lut(h)[y], cv2.equalizeHist(y)),
-                direct_sk=err(
-                    equal_lut(h, "direct")[y], np.floor(exposure.equalize_hist(y) * 255 + 0.5)
-                ),
-                inverse_sk=err(match_lut(h, target)[y], sk),
-                interpolation_sk=err(match_lut(h, target, True)[y], sk),
-                clahe_cv=err(tiled(y, 8, 2.0), tiled(y, 8, 2.0, optimized=True)),
-            )
+    v1, _ = frozen()
+    pool = sources()
+    # Cùng tập ảnh, lấy cả ảnh từng đổi và từng giữ nguyên. Không hiệu chuẩn.
+    original = pd.read_csv(OLD / "quality_comparison.csv")
+    ids = set()
+    for changed in (False, True):
+        ids.update(
+            original[original.method.ne("identity") == changed]
+            .sample(12, random_state=SEED)
+            .image_id
         )
-    d = pd.DataFrame(rows)
-    write(OUT / "method_comparison.csv", d)
-    write(STUDY / "library_checks.csv", checks)
-    groups = d.groupby(["split", "method"])
-    agg = groups.agg(
-        n=("image_id", "size"),
-        median_ms=("transform_ms", "median"),
-        p95_ms=("transform_ms", lambda x: x.quantile(0.95)),
-        leaf_rms=("leaf_rms", "mean"),
-        span=("light_span", "mean"),
-        delta_ab=("delta_ab", "mean"),
-        noise=("noise_ratio", "mean"),
-        clip=("clip_gain", "mean"),
-        edge=("edge_ratio", "mean"),
-        candidate_edge=("candidate_edge", "mean"),
-        cnr=("cnr", "mean"),
-        failures=("flags", lambda x: int((x != "").sum())),
+    results = []
+    for r in pool[pool.image_id.isin(ids)].itertuples():
+        x, _, a, b, report = load(r)
+        for rep in range(2):
+            pair = [("v1", v1), ("v2", process_histogram)]
+            for name, api in pair if rep == 0 else pair[::-1]:
+                start = perf_counter()
+                z = api(x, a, b, report, "research")
+                elapsed = (perf_counter() - start) * 1000
+                assert (
+                    z["method"] == original.set_index("image_id").at[r.image_id, "method"]
+                    if name == "v1"
+                    else z["version"] == cfg["version"]
+                )
+                results.append(
+                    dict(
+                        image_id=r.image_id,
+                        version=name,
+                        repeat=rep,
+                        method=z["method"],
+                        ms=elapsed,
+                        rss_mib=psutil.Process().memory_info().rss / 2**20,
+                    )
+                )
+    d = pd.DataFrame(results)
+    write(WORK / "paired_time.csv", d)
+    print(d.groupby("version").ms.quantile([0.5, 0.95]))
+
+
+def verify_replay():
+    """Chạy lại từng nhóm bằng API công khai và đối chiếu số liệu."""
+    check_lock()
+    cv2.setNumThreads(1)
+    d = pd.read_csv(OUT / "synthetic_evaluation.csv")
+    src = sources()
+    assert len(d) == 52800 and d.groupby(KEYS).method.nunique().eq(16).all()
+    assert (
+        d.groupby("image_id").split.nunique().max() == 1
+        and d.groupby("image_id").size().eq(528).all()
     )
-    agg.to_csv(OUT / "ablation_results.csv")
-    print(agg.loc["held"].round(4).to_string())
+    assert d.groupby("method").size().eq(3300).all()
+    assert set(d.image_id) == set(pd.read_csv(WORK / "sources.csv").image_id)
+    assert set(d[d.split == "held"].image_id) == set(
+        pd.read_csv(OUT / "held_source_evaluation.csv").image_id
+    )
+    assert set(d[d.split == "held"].image_id).isdisjoint(
+        pd.read_csv(OLD / "synthetic_evaluation.csv").image_id
+    )
+    assert len(pd.read_csv(OUT / "policy_comparison.csv")) == 3300
+    assert d.merge(src[["image_id", "split"]], on=["image_id", "split"], validate="m:1").shape[
+        0
+    ] == len(d)
+    assert (
+        np.isfinite(
+            d[["mae", "mse", "rmse", "psnr", "ssim", "leaf_mae", "noise", "edge", "delta_ab"]]
+        )
+        .all()
+        .all()
+    )
+    assert np.allclose(d.mse, d.rmse**2) and np.allclose(d.psnr, 10 * np.log10(255**2 / d.mse))
+    assert d.alpha.between(0, 1).all()
+    policy = d[d.method == "v2"]
+    sample = policy.groupby(["split", "chosen"]).head(1)
+    errors = []
+    for r in src[src.image_id.isin(sample.image_id)].itertuples():
+        x, y, a, b, q = load(r)
+        cases = sample[sample.image_id == r.image_id]
+        for kind, level, z in variants(x, r.image_id):
+            group = cases[(cases.kind == kind) & (cases.level == level)]
+            if group.empty:
+                continue
+            row = group.iloc[0]
+            result = process_histogram(z, a, b, clean_report(q))
+            scores = restoration(y, result["gray"])
+            assert row.chosen == result["method"] and np.isclose(
+                result["blending_alpha"], row.alpha
+            )
+            assert abs(row.psnr - scores["psnr"]) < 1e-6 and abs(row.mae - scores["mae"]) < 1e-4
+            errors.append(abs(row.ssim - scores["ssim"]))
+    assert len(errors) == len(sample) and max(errors) < 0.0001
+    audit = json.loads((WORK / "batch_verified.json").read_text())
+    audit.update(
+        replayed=len(errors),
+        ssim_error=max(errors),
+        variants=3300,
+        methods=16,
+        source_count=100,
+        prior_review=518,
+        synthetic_gate=json.loads((WORK / "research_gate.json").read_text()),
+    )
+    save(OUT / "verification.json", audit)
+    print(audit)
 
 
 if __name__ == "__main__":
-    study()
-    simulate()
+    paired()
+    verify_replay()

@@ -3,10 +3,10 @@
 import numpy as np
 
 from .._image import Image, Mask
-from .. import m01_quality as m
+
 from .histogram import summary, distribution
-from .evaluation import span, compare
-from .transforms import render, reference
+from .evaluation import span
+from .transforms import reference
 
 
 def profile(y: Image, mask: Mask, cfg: dict) -> dict:
@@ -42,59 +42,6 @@ def gains(d: dict, cfg: dict) -> dict:
         contrast=max(0.0, cfg["std"][1] - d["rms"]),
         lighting=max(0.0, (d["light_span"] or 0) - cfg["span"][1]),
     )
-
-
-def screen(
-    rgb: Image, mask: Mask, lesion: Mask, before: dict, issues: list, cfg: dict
-) -> tuple[list, dict]:
-    """Xếp hạng cải thiện tương đối, từ chối riêng từng điều kiện an toàn."""
-    rows = []
-    candidates = {}
-    old = gains(before, cfg)
-    for method in cfg["methods"]:
-        if method == "equal" and "contrast" not in issues:
-            continue
-        if method.endswith("clahe") and issues == ["exposure"]:
-            continue
-        leaf = method == "leaf_clahe"
-        z = render(
-            rgb,
-            "clahe" if leaf else method,
-            cfg,
-            mask,
-            lesion,
-            scope="soft" if leaf else "lut" if method == "match" else "global",
-            strength=cfg["strength"],
-        )
-        d = profile(m.rgb_to_gray(z), mask, cfg)
-        new = gains(d, cfg)
-        benefit = {k: (old[k] - new[k]) / max(old[k], 1.0) for k in issues}
-        reasons = []
-        if max(benefit.values()) <= 0 or sum(benefit.values()) <= 0:
-            reasons.append("no_gain")
-        if any(new[k] > old[k] + 1 for k in issues):
-            reasons.append("conflict")
-        if d["distance"] >= before["distance"] and (
-            "lighting" not in issues
-            or new["lighting"] >= old["lighting"]
-            or d["rms"] < before["rms"]
-        ):
-            reasons.append("distribution")
-        metrics = {}
-        if not reasons:
-            metrics = compare(rgb, z, mask, lesion)
-            for key, limit in cfg["max"].items():
-                if metrics[key] is not None and metrics[key] > limit:
-                    reasons.append(key)
-            for key, limit in cfg["min"].items():
-                if metrics[key] is not None and metrics[key] < limit:
-                    reasons.append(key)
-        score = float(np.mean(list(benefit.values())))
-        rows.append(dict(method=method, benefit=score, profile=d, reasons=reasons, metrics=metrics))
-        if not reasons:
-            candidates[method] = z
-    rows.sort(key=lambda r: -r["benefit"])
-    return rows, candidates
 
 
 def suggest(flags: dict, review: bool) -> list[str]:

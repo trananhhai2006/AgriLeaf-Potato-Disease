@@ -10,7 +10,7 @@ import nbformat
 from nbclient import NotebookClient
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "outputs/research/m03"
+OUT = ROOT / "outputs/research/m03/optimization"
 
 
 async def main() -> None:

@@ -14,7 +14,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.m03.data import OUT, STUDY, M2, GOLD, CONFIG, save, sources, m
 from modules.m03_core.config import checked
-from modules.m03_core.transforms import render
+from modules.m03_core.decision import rebuild
+from experiments.m03.cohort import WORK, OLD, check_lock
 
 
 def verify() -> None:
@@ -24,6 +25,7 @@ def verify() -> None:
     doc = json.loads(CONFIG.read_text())
     assert doc == json.loads((OUT / "parameters.json").read_text())
     cfg = checked(doc)
+    assert cfg == check_lock()
     assert sha256(GOLD.read_bytes()).hexdigest() == cfg["golden_sha256"]
     src = sources().set_index("image_id")
     assert set(cfg["audit_ids"]) == set(src.index[src.audit])
@@ -33,11 +35,13 @@ def verify() -> None:
     assert not set(cfg["calibration_ids"]) & set(cfg["bank_ids"])
     golden = src.loc[cfg["bank_ids"][0]]
     assert np.array_equal(m.read_rgb(GOLD), m.read_rgb(M2 / golden.folder / "02_rgb.png"))
-    for index, uid in enumerate(cfg["bank_ids"]):
+    for index, uid in enumerate(cfg["adaptive"]["ids"]):
         folder = M2 / src.at[uid, "folder"]
         y = np.load(folder / "02_photo.npy", allow_pickle=False)
         h = np.bincount(y[m.load_mask(folder / "02_leaf_mask.png")], minlength=256)
-        assert np.array_equal(h, cfg["bank"][index])
+        assert np.array_equal(h, cfg["adaptive"]["bank"][index])
+        if index < len(cfg["bank"]):
+            assert uid == cfg["bank_ids"][index] and np.array_equal(h, cfg["bank"][index])
 
     def table(name):
         df = pd.read_csv(OUT / (name + ".csv")).set_index("image_id")
@@ -55,10 +59,21 @@ def verify() -> None:
     hist = pd.read_csv(OUT / "histogram_statistics.csv")
     assert len(hist) == 8 * len(src) and not hist.duplicated(["image_id", "stage", "scope"]).any()
     assert set(hist.image_id) == set(src.index)
-    simulations = pd.read_csv(OUT / "synthetic_evaluation.csv")
-    assert simulations.groupby("image_id").split.nunique().max() == 1
-    assert set(simulations.image_id) <= set(src.index[src.split != "calibration"])
-    assert (simulations.groupby(["image_id", "kind", "level"]).method.nunique() == 5).all()
+    cohort = pd.read_csv(WORK / "sources.csv")
+    old_reviews = set(pd.read_csv(OLD / "review_queue.csv").image_id)
+    assert len(old_reviews) == 518 and old_reviews <= set(hand[hand.review].index)
+    assert not set(cohort.image_id) & set(pd.read_csv(OLD / "synthetic_evaluation.csv").image_id)
+    assert not set(cohort.image_id) & set(cfg["adaptive"]["ids"])
+    assert set(cfg["adaptive"]["ids"]) <= set(src.index[(src.split == "calibration") & ~src.audit])
+    assert cohort.image_id.nunique() == cohort.rgb_sha256.nunique() == 100
+    assert cohort.groupby("split").size().to_dict() == dict(calibration=50, validation=25, held=25)
+    assert set(pd.read_csv(WORK / "search_v2.csv").image_id) <= set(
+        cohort[cohort.split == "calibration"].image_id
+    )
+    assert set(pd.read_csv(WORK / "validation.csv").image_id) == set(
+        cohort[cohort.split == "validation"].image_id
+    )
+    assert (cohort.set_index("image_id").split == src.loc[cohort.image_id, "split"]).all()
     checks = pd.read_csv(STUDY / "library_checks.csv")
     assert (checks[["eq_cv", "direct_sk", "interpolation_sk", "clahe_cv"]] <= 1).all().all()
     errors = np.zeros(4)
@@ -85,6 +100,13 @@ def verify() -> None:
         y = np.load(folder / "03_norm_local.npy", allow_pickle=False)
         assert y.shape == (256, 256) and y.dtype == np.uint8 and np.array_equal(m.rgb_to_gray(z), y)
         method = r["method"]
+        assert (
+            r["version"] == "2.0"
+            and hand.at[uid, "alpha"] == r["parameters"]["alpha"] == r["blending_alpha"]
+        )
+        assert r["preservation"]["dark_change"] == 0
+        if uid in old_reviews:
+            assert method == "identity" and r["review_required"]
         if row.audit:
             assert r["review_required"] and method == "identity"
             protected += 1
@@ -93,17 +115,9 @@ def verify() -> None:
         else:
             assert not r["review_required"] and r["mask_trusted"]
             assert any(t["method"] == method and not t["reasons"] for t in r["trials"])
-            test = render(
-                x,
-                "clahe" if method == "leaf_clahe" else method,
-                cfg,
-                leaf,
-                lesion,
-                scope=(
-                    "soft" if method == "leaf_clahe" else "lut" if method == "match" else "global"
-                ),
-                strength=cfg["strength"],
-            )
+            test = rebuild(x, m.rgb_to_gray(x), leaf, lesion, method, cfg, r["parameters"])
+            assert np.array_equal(x[x.max(2) <= 50], z[x.max(2) <= 50])
+            assert np.array_equal(np.diff(x.astype(int), axis=2), np.diff(z.astype(int), axis=2))
             assert np.array_equal(z, test) and not np.array_equal(x, z)
         for step, gray in (("before", m.rgb_to_gray(x)), ("after", y)):
             measured = m.measure(gray)
@@ -130,7 +144,7 @@ def verify() -> None:
         seconds=perf_counter() - start,
         real_world="PENDING HUMAN REVIEW",
     )
-    save(OUT / "verification.json", result)
+    save(WORK / "batch_verified.json", result)
     print(result)
 
 
