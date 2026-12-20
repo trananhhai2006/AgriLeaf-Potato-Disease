@@ -4,7 +4,7 @@
 
 Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và khoanh vùng nghi tổn thương trên lá khoai tây. Mặt nạ và cảnh báo là tín hiệu hỗ trợ quan sát. Việc xác nhận chất lượng ảnh thật và chẩn đoán bệnh cần bằng chứng độc lập.
 
-[Tiến độ](CHECKLIST.md) · [Nghiệm thu M1](docs/MODULE_01_ACCEPTANCE.md) · [Nghiệm thu M2](docs/MODULE_02_ACCEPTANCE.md) · [Tích hợp](docs/m01/INTEGRATION_GUIDE.md)
+[Tiến độ](CHECKLIST.md) · [Nghiệm thu M1](docs/MODULE_01_ACCEPTANCE.md) · [Nghiệm thu M2](docs/MODULE_02_ACCEPTANCE.md) · [Nghiệm thu M3](docs/MODULE_03_ACCEPTANCE.md) · [Tích hợp](docs/m03/INTEGRATION_GUIDE.md)
 
 ## Các mô-đun
 
@@ -12,7 +12,7 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 |---|---|---|
 | M1 | Image Quality Assessment – Đánh giá chất lượng ảnh | Nghiệm thu kỹ thuật, 0/260 phiếu độc lập |
 | M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
-| M3 | Histogram Processing – Xử lý biểu đồ mức xám | Chưa triển khai |
+| M3 | Histogram Processing – Xử lý biểu đồ mức xám | Nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
 | M4 | Spatial Filtering – Lọc miền không gian | Chưa triển khai |
 | M5 | Frequency Filtering – Lọc miền tần số | Chưa triển khai |
 | M6 | Edge & Sharpening – Dò biên và làm nét | Chưa triển khai |
@@ -55,11 +55,25 @@ print(result["gamma"], result["severity_pct"], result["review_required"])
 
 M2 gọi M1, giữ RGB gốc khi không đủ bằng chứng hiệu chỉnh và trả tỷ lệ trống nếu mặt nạ thiếu tin cậy. Trong 2.152 ảnh, có 83 ảnh được hiệu chỉnh. Trên 152 ảnh khỏe còn 9 ảnh có ứng viên. IoU lá giảm trên 47 cặp giữ riêng. Chưa có mặt nạ tổn thương độc lập. Xem [bàn giao M3](docs/m02/INTEGRATION_GUIDE.md) và [hướng dẫn gán nhãn](docs/m02/ANNOTATION_GUIDELINE.md).
 
+## Sử dụng M3
+
+Với `result` trả về từ M2 ở trên, giữ đúng ảnh sau Gamma và hai mặt nạ cùng nguồn.
+
+```python
+from modules.m03_histogram import process_histogram
+
+out = process_histogram(result["rgb"], result["leaf_mask"], result["lesion_mask"], result)
+print(out["method"], out["review_required"], out["decision"])
+```
+
+M3 giữ nguyên 1.611 ảnh, khớp độ sáng 532 ảnh và áp dụng cân bằng thích ứng giới hạn tương phản trên 9 ảnh. Toàn bộ 483 ảnh hậu kiểm M2 được giữ nguyên. Cảnh báo theo ngưỡng cũ giảm từ 307 xuống 250 ảnh. Trên giả lập giữ riêng, chính sách tự động chưa vượt giữ nguyên về mức phục hồi trung bình. Xem [kết quả và cách tái lập](docs/m03/EXPERIMENTS.md) và [hợp đồng M4](docs/m03/INTEGRATION_GUIDE.md).
+
 ## Thực hành và kết quả
 
 1. [Khảo sát dữ liệu](notebooks/00_dataset_overview.ipynb) giới thiệu tập ảnh và các nhóm.
 2. [Đánh giá chất lượng](notebooks/01_image_quality.ipynb) trình bày tính tay, đối chứng, bản đồ, điều chỉnh trực tiếp và các trường hợp thất bại. Sổ dùng dữ liệu và bảng cục bộ để tránh chạy lại hàng nghìn biến thể.
 3. [Hiệu chỉnh quang học và vùng quan tâm](notebooks/02_point_piecewise.ipynb) đọc đầu vào tương thích. Các lệnh chạy lại M2 chỉ dành cho cây kết quả mới. Xem [hồ sơ M2](docs/MODULE_02_ACCEPTANCE.md).
+4. [Xử lý biểu đồ và chuẩn hóa thích ứng](notebooks/03_histogram.ipynb) trình bày ví dụ tính tay, khớp ảnh tham chiếu, xử lý cục bộ, điều chỉnh tương tác và đối chứng.
 
 M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật và 116 mặt nạ cần kiểm tra. F1 mờ trên 2.112 biến thể đơn cũ đạt 0,9721. Độ nhạy nhiễu Gaussian ở chế độ thích ứng là 68,06% trên biến thể đơn mới. Độ nhạy chiếu sáng không đều đạt 58,19% trên toàn họ mới. Xem [giới hạn](docs/m01/LIMITATIONS.md) và [hướng dẫn chấm mù](docs/m01/ANNOTATION_GUIDELINE.md) trước khi diễn giải.
 
@@ -70,11 +84,13 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | `modules/m01_quality.py` | API chính thức và tên tương thích cần cho M2 |
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |
+| `modules/m03_histogram.py`, `modules/m03_core/` | API M3, biểu đồ, ánh xạ và điều phối theo rủi ro |
+| `experiments/m03/`, `docs/m03/` | [Tham chiếu](docs/m03/REFERENCE_SELECTION.md), [hạn chế](docs/m03/LIMITATIONS.md) và [78 câu vấn đáp](docs/m03/VAN_DAP.md) |
 | `experiments/m02/`, `docs/m02/` | [Tái lập](docs/m02/EXPERIMENTS.md), [hạn chế](docs/m02/LIMITATIONS.md) và [66 câu vấn đáp](docs/m02/VAN_DAP.md) |
 | `experiments/m01/` | Chạy lô, đối chứng, đo hiệu năng và rà soát mù |
 | `tests/` | Kiểm thử và xác minh độc lập |
 | `docs/m01/` | [Lý thuyết](docs/m01/THEORY.md), [thuật toán](docs/m01/ALGORITHMS.md), [hiệu năng](docs/m01/PERFORMANCE.md) và [vấn đáp](docs/m01/VAN_DAP.md) |
-| `outputs/m01/`, `outputs/m02/`, `outputs/research/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
+| `outputs/m01/`, `outputs/m02/`, `outputs/m03/`, `outputs/research/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
 
 ## Phân công nhóm
 

@@ -8,4 +8,7 @@
 - [x] **M2 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_02_ACCEPTANCE.md) ghi 182 kiểm thử, 2.152 bộ đầu ra và 35 ô mã. Đã sao lưu V1, giữ một API M2.
 - [x] **M2 · Đối chiếu lá**. Có 248 cặp tham khảo. Kết quả trên 47 cặp giữ riêng giảm so với V1. [Thực nghiệm](docs/m02/EXPERIMENTS.md) ghi rõ các đánh đổi.
 - [ ] **M2 · Kiểm chứng tổn thương chờ người gán nhãn (PENDING HUMAN ANNOTATION)**. [150 ảnh mã ẩn](docs/m02/ANNOTATION_GUIDELINE.md), chưa có mặt nạ độc lập.
-- [ ] **M3–M7** chưa triển khai. Đã có [hợp đồng dữ liệu cho M3](docs/m02/INTEGRATION_GUIDE.md).
+- [x] **M3 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_03_ACCEPTANCE.md) ghi 219 kiểm thử, 2.152 bộ đầu ra được đọc lại, 12 ô mã và 483 ca hậu kiểm giữ nguyên.
+- [x] **M3 · Kiểm chứng giả lập và đối chứng**. [Thực nghiệm](docs/m03/EXPERIMENTS.md) gồm 330 biến thể. Trên phần giữ riêng, tự động đạt 19,227 dB và SSIM 0,8297, thấp hơn giữ nguyên 19,285 dB và 0,8303. Mục tiêu nghiên cứu đạt một phần.
+- [ ] **M3 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [Giới hạn](docs/m03/LIMITATIONS.md) ghi 518 ca cần rà soát. Chưa có nhãn chuyên gia độc lập.
+- [ ] **M4–M7** chưa triển khai. Đã có [hợp đồng dữ liệu cho M4](docs/m03/INTEGRATION_GUIDE.md).
