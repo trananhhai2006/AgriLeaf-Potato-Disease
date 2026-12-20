@@ -1,13 +1,13 @@
 # Bàn giao M1 V2.1 cho M2 V2
 
-**Phạm vi.** Đây là hợp đồng đầu vào và tiêu chí thực nghiệm dự kiến. Chưa triển khai M2 V2 hoặc thay đổi M2 V1.
+**Phạm vi.** Ví dụ dưới dùng mặt nạ V1 trong kho đối chứng. Với M2 hiện tại, xem [hợp đồng mới](../m02/INTEGRATION_GUIDE.md).
 
 ## Gọi từ Python
 
 ```python
 from modules.m01_quality import SOURCE, ROOT, read_rgb, image_id, load_mask, assess_quality
 
-SECOND = ROOT / "outputs/m02"
+SECOND = ROOT / "outputs/research/m02/v1"
 path = sorted(SOURCE.glob("*/*"))[0]
 name = path.relative_to(SOURCE).as_posix()
 uid = image_id(name)

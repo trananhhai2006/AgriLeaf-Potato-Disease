@@ -44,7 +44,8 @@ def replay(folder: Path) -> None:
     folder = folder.resolve()
     restore(folder)
     for path in ("data/raw", "outputs/m02"):
-        shutil.copytree(ROOT / path, folder / path, dirs_exist_ok=True)
+        source = ROOT / ("outputs/research/m02/v1" if path == "outputs/m02" else path)
+        shutil.copytree(source, folder / path, dirs_exist_ok=True)
     env = dict(os.environ, PYTHONPATH=str(folder), OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
     for stage in STAGES:
         print(stage, flush=True)

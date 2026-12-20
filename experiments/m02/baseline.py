@@ -1,4 +1,4 @@
-"""Chạy M2 từ thư mục gốc bằng python -m modules.m02_experiment."""
+"""Đối chứng V1 cho sổ thực hành và kiểm thử hồi quy."""
 
 from concurrent.futures import ProcessPoolExecutor
 import json
@@ -10,16 +10,15 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-from . import m01_quality as m
-from . import m02_point_piecewise as p
+from modules import m01_quality as m
+from modules.m02_core import point_operations as p
 
-OUT = m.ROOT / "outputs/m02"
+OUT = m.ROOT / "outputs/research/m02/v1"
 SEG = m.SOURCE.parent / "segmented"
 LEAVES = {"rgb5": ("rgb", 5), "rgb10": ("rgb", 10), "rgb15": ("rgb", 15),
           "hsv30": ("hsv", 30), "hsv50": ("hsv", 50), "otsu": ("otsu", 0)}
 TABLES = {g: p.make_lut(p.gamma_correct, g) for g in p.GAMMAS}
 LEVELS = np.arange(256) / 255.
-cv2.setNumThreads(1)
 
 
 def inputs() -> tuple[pd.DataFrame, dict]:
@@ -145,6 +144,8 @@ def select_gamma(qa: dict, variants: dict[float, dict], params: dict) -> float:
 
 
 def _process(job: tuple) -> tuple:
+    if OUT == m.ROOT / "outputs/research/m02/v1":
+        raise ValueError("Kho đối chứng chỉ đọc")
     row, params, representative = job
     name = row["image"]
     qa = json.loads((m.OUTPUT / name / "qa_baseline.json").read_text(encoding="utf8"))
@@ -233,15 +234,6 @@ def _process(job: tuple) -> tuple:
     return methods, stats
 
 
-def examples(df: pd.DataFrame) -> list[str]:
-    """Ba nhãn, hai cực phơi sáng và ảnh vừa mờ vừa ít tương phản."""
-    candidates = df[df.low_contrast & df.blur]
-    return [df.loc[df["mean"].idxmin(), "image"], df.loc[df["mean"].idxmax(), "image"],
-            candidates.loc[candidates.sharpness.idxmin(), "image"],
-            df.loc[df.image.str.contains("52dd2fdd-"), "image"].iloc[0],
-            df.loc[df.image.str.contains("569206bf-"), "image"].iloc[0]]
-
-
 def benchmark(images: list[p.Image], repeats: int = 9) -> pd.DataFrame:
     """Đo theo lô, bỏ lượt khởi động. Tách chi phí tìm phân vị chung."""
     if repeats < 3 or not images:
@@ -284,45 +276,3 @@ def benchmark(images: list[p.Image], repeats: int = 9) -> pd.DataFrame:
             row["speedup_"+k] = row["direct_us"] / row[k+"_us"]
         result.append(row)
     return pd.DataFrame(result)
-
-
-def run(workers: int = 4) -> dict:
-    """Hiệu chuẩn một lần rồi đánh giá cả hai tập với cùng bộ tham số."""
-    start = perf_counter()
-    OUT.mkdir(parents=True, exist_ok=True)
-    frame, limits = inputs()
-    reps = examples(frame)
-    calibration = frame[frame.calibration]
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        params = calibrate(calibration, limits, pool)
-        save_json(OUT / "parameters.json", params)
-        fit_time = perf_counter()-start
-        print("Đã khóa tham số", params["gamma"], params["leaf"], flush=True)
-        jobs = [(row, params, row["image"] in reps) for row in frame.to_dict("records")]
-        rows, stats = [], []
-        for i, (batch, roi) in enumerate(pool.map(_process, jobs, chunksize=8), 1):
-            rows.extend(batch)
-            stats.append(roi)
-            if i % 400 == 0:
-                print(i, flush=True)
-    quality_table = pd.DataFrame(rows)
-    rois = pd.DataFrame(stats)
-    gamma = quality_table[quality_table.method.str.startswith("gamma_")]
-    quality_table.to_csv(OUT / "quality_comparison.csv", index=False)
-    rois.to_csv(OUT / "roi_statistics.csv", index=False)
-    gamma.to_csv(OUT / "gamma_experiments.csv", index=False)
-    processing_time = perf_counter()-start-fit_time
-    subset = calibration.sample(n=64, random_state=456).image
-    bench = benchmark([np.load(m.OUTPUT / name / "01_gray.npy") for name in subset])
-    bench.to_csv(OUT / "lut_benchmark.csv", index=False)
-    report = dict(images=len(frame), params=params, examples=reps, workers=workers,
-                  comparisons=len(quality_table), experiments=len(gamma),
-                  fit_seconds=fit_time, processing_seconds=processing_time,
-                  benchmark_seconds=perf_counter()-start-fit_time-processing_time,
-                  seconds=perf_counter()-start)
-    save_json(OUT / "run.json", report)
-    return report
-
-
-if __name__ == "__main__":
-    print(run())

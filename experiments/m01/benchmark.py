@@ -34,7 +34,7 @@ def sample(root: Path, destination: Path, version: str) -> None:
     def read(uid: str) -> tuple:
         with Image.open(root / "data/raw/color" / names[uid]) as im:
             rgb = np.array(im.convert("RGB"))
-        with Image.open(root / "outputs/m02" / names[uid] / "02_leaf_mask.png") as im:
+        with Image.open(root / "outputs/research/m02/v1" / names[uid] / "02_leaf_mask.png") as im:
             mask = np.array(im) == 255
         return rgb, mask
 

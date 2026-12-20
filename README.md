@@ -11,7 +11,7 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 | Mã | Phạm vi | Trạng thái |
 |---|---|---|
 | M1 | Image Quality Assessment – Đánh giá chất lượng ảnh | Nghiệm thu kỹ thuật, 0/260 phiếu độc lập |
-| M2 | Point Operations & ROI – Biến đổi điểm và vùng quan tâm | V1 đã nghiệm thu kỹ thuật, V2 chưa triển khai |
+| M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
 | M3 | Histogram Processing – Xử lý biểu đồ mức xám | Chưa triển khai |
 | M4 | Spatial Filtering – Lọc miền không gian | Chưa triển khai |
 | M5 | Frequency Filtering – Lọc miền tần số | Chưa triển khai |
@@ -43,6 +43,18 @@ python -m experiments.m01.run
 
 Lệnh cuối chạy toàn bộ tập màu và tạo báo cáo trong `outputs/m01/assessment/`. Khi đã có kho đối chứng, dùng `python tests/verify_m01.py`, `python tests/verify_m02.py` và `python tests/run_m01_notebook.py`. Nếu cần tạo mới ảnh xám và bảng đầu vào cho M2, chạy `python -m experiments.m01.baseline` trên cây chưa có bảng cơ bản. Xem [cách tái lập từ ảnh gốc](docs/m01/EXPERIMENTS.md).
 
+## Sử dụng M2
+
+```python
+from modules.m01_quality import image_paths, read_rgb
+from modules.m02_point_piecewise import process_image
+
+result = process_image(read_rgb(image_paths()[0]), mode="adaptive")
+print(result["gamma"], result["severity_pct"], result["review_required"])
+```
+
+M2 gọi M1, giữ RGB gốc khi không đủ bằng chứng hiệu chỉnh và trả tỷ lệ trống nếu mặt nạ thiếu tin cậy. Trong 2.152 ảnh, có 83 ảnh được hiệu chỉnh. Trên 152 ảnh khỏe còn 9 ảnh có ứng viên. IoU lá giảm trên 47 cặp giữ riêng. Chưa có mặt nạ tổn thương độc lập. Xem [bàn giao M3](docs/m02/INTEGRATION_GUIDE.md) và [hướng dẫn gán nhãn](docs/m02/ANNOTATION_GUIDELINE.md).
+
 ## Thực hành và kết quả
 
 1. [Khảo sát dữ liệu](notebooks/00_dataset_overview.ipynb) giới thiệu tập ảnh và các nhóm.
@@ -57,11 +69,12 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 |---|---|
 | `modules/m01_quality.py` | API chính thức và tên tương thích cần cho M2 |
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |
-| `modules/m02_point_piecewise.py`, `modules/m02_experiment.py` | Biến đổi và thực nghiệm M2 |
+| `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |
+| `experiments/m02/`, `docs/m02/` | [Tái lập](docs/m02/EXPERIMENTS.md), [hạn chế](docs/m02/LIMITATIONS.md) và [66 câu vấn đáp](docs/m02/VAN_DAP.md) |
 | `experiments/m01/` | Chạy lô, đối chứng, đo hiệu năng và rà soát mù |
 | `tests/` | Kiểm thử và xác minh độc lập |
 | `docs/m01/` | [Lý thuyết](docs/m01/THEORY.md), [thuật toán](docs/m01/ALGORITHMS.md), [hiệu năng](docs/m01/PERFORMANCE.md) và [vấn đáp](docs/m01/VAN_DAP.md) |
-| `outputs/m01/`, `outputs/m02/`, `outputs/research/m01/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
+| `outputs/m01/`, `outputs/m02/`, `outputs/research/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
 
 ## Phân công nhóm
 

@@ -1,0 +1,49 @@
+{
+  "parameters": {
+    "version": "2.0",
+    "seed": 45602,
+    "leaf": {
+      "method": "ab",
+      "size": 3,
+      "fraction": 0.7,
+      "shape": "cross"
+    },
+    "delta_limit": 0.024740220855570823,
+    "ref_limit": 0.053619384765625,
+    "bounds": [
+      33,
+      78
+    ],
+    "global_target": 0.5039274627087162,
+    "drift_limit": 0.09959411621093749,
+    "leaf_target": 0.4426541826990587,
+    "leaf_low": 0.3318909365175248,
+    "leaf_high": 0.5812945824202921,
+    "space": "Y",
+    "max_change": {
+      "delta_ab": 2.7318055152893064,
+      "hue_shift": 0.9129463195800781,
+      "sat_shift": 51.18374557495117,
+      "clip_gain": 0.005,
+      "noise_ratio": 1.3233580827713012,
+      "mask_change": 0.022924804687499988
+    },
+    "min_keep": {
+      "edge_ratio": 0.974702250957489,
+      "gradient_ratio": 0.9925602555274964
+    },
+    "lesion": {
+      "hue": 25,
+      "sat": 35,
+      "a": 127,
+      "b": 135,
+      "strong": 136,
+      "kernel": 3,
+      "min_area": 9,
+      "rim": 3.0,
+      "aspect": 4.0
+    },
+    "fallback": true
+  },
+  "sha256": "005aaf0265a44cc4c4404e4703bfb943f6cf14e37899f7be99b8f9248f853c38"
+}

@@ -13,7 +13,7 @@ from modules.m01_core.quality_policy import RULES
 from . import calibration as cal
 
 OUT = old.ROOT / "outputs/research/m01/v2"
-SECOND = old.ROOT / "outputs/m02"
+SECOND = old.ROOT / "outputs/research/m02/v1"
 
 
 def classify(df: pd.DataFrame, params: dict, method: str | None = None,

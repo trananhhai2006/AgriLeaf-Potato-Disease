@@ -27,7 +27,7 @@ def run(workers: int = 2) -> dict:
     def process(name: str) -> tuple[dict, float]:
         start = perf_counter()
         rgb = m.read_rgb(m.SOURCE / name)
-        path = m.ROOT / "outputs/m02" / name / "02_leaf_mask.png"
+        path = m.ROOT / "outputs/research/m02/v1" / name / "02_leaf_mask.png"
         mask = load_mask(path) if path.is_file() else None
         io = perf_counter() - start
         return m.assess_quality(rgb, mask, config=params, image_id=image_id(name)), io

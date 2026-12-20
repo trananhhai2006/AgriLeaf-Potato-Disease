@@ -10,7 +10,7 @@ import pytest
 from PIL import Image
 
 from modules import m01_quality as m
-from modules import m02_experiment as ex
+from experiments.m02 import baseline as ex
 from modules import m02_point_piecewise as p
 
 Y = np.array([[0, 51], [102, 255]], np.uint8)
