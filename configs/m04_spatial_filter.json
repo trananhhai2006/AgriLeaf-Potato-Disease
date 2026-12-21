@@ -1,0 +1,61 @@
+{
+  "parameters": {
+    "version": "1.0",
+    "seed": 45604,
+    "m3_hash": "d8e11522c08ddabbdbb983040b9a2f437240b44736c30bd62f54e2b02a933bd8",
+    "thresholds": {
+      "gauss": 8.185338020324707,
+      "salt": 0.0003,
+      "random": 0.016845703125,
+      "mixed": 0.0061559295654296875
+    },
+    "matching": {
+      "threshold": 0.7780868005752564,
+      "min_cos": 0.8,
+      "scales": [
+        0.75,
+        1.0,
+        1.25,
+        1.5
+      ],
+      "calibration_max": 0.7580868005752563,
+      "validation": {
+        "0.7": 0.8545454545454545,
+        "0.7780868005752564": 0.9509090909090909,
+        "0.8": 0.9436363636363636,
+        "0.9": 0.8181818181818181
+      }
+    },
+    "template": {
+      "image_id": "0ef10669364d0cca",
+      "folder": "processing/Potato___Early_blight/0ef10669364d0cca",
+      "x": 150,
+      "y": 192,
+      "width": 24,
+      "height": 24,
+      "variance": 4348.0283203125,
+      "split": "calibration",
+      "source": "Potato___Early_blight/2c48971d-9f73-401d-a62a-f3729d08b6c2___RS_Early.B 7463.JPG",
+      "sha256": "62266f0efef7a4e6613b270b65cb1abc5fcb0b08cbf472c4e2d739d813561579"
+    },
+    "gain": 0.08,
+    "min": {
+      "edge_ratio": 0.7,
+      "leaf_edge": 0.7,
+      "candidate_edge": 0.7,
+      "texture_ratio": 0.56,
+      "candidate_texture": 0.56,
+      "color_edge": 0.65
+    },
+    "max": {
+      "edge_ratio": 1.2,
+      "delta_ab": 2.0,
+      "clip_gain": 0.004,
+      "halo": 14.0,
+      "dark_change": 0
+    },
+    "family": "bilateral",
+    "alpha": 1.0
+  },
+  "sha256": "1d2b90d2ddd530d6e7fff17018cc7a8c518b3f4b6634dba0a3e3405e5c916db4"
+}
