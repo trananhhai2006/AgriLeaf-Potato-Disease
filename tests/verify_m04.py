@@ -27,6 +27,8 @@ from experiments.m04.data import (
 from modules.m04_core.config import template, locked, digest
 from modules.m04_spatial_filter import process_spatial
 from modules.m04_core.template_matching import cosine
+from modules.m04_core.rotation import rotated
+from experiments.m04.protocol import W, OLD
 
 
 def verify():
@@ -49,6 +51,10 @@ def verify():
     samples = set(h.groupby("filter").head(2).index) | set(
         h.groupby("inherited_review").head(1).index
     )
+    previous = pd.read_csv(OLD / "inspection_queue.csv")
+    assert len(previous) == 520 and set(previous.image_id) <= set(h[h.review_required].index)
+    assert set(h[h.prior_conflict].index) == set(cfg["review_ids"])
+    assert read(W / "locked.json") == read(CONFIG)
     manifests = []
     mx = 0.0
     for i, r in enumerate(src.itertuples(), 1):
@@ -71,6 +77,16 @@ def verify():
             and np.array_equal(m.rgb_to_gray(rgb), gray)
         )
         assert inp.at[uid, "rgb_hash"] == q["upstream_hash"]
+        assert q["filter_policy"] == row.filter_policy == "guarded"
+        assert q["version"] == "2.0" and q["new_quality_flags"] == []
+        assert q["quality_before"]["mode"] == q["quality_after"]["mode"]
+        assert (
+            row.rgb_output == row.folder + "/04_rgb.png"
+            and row.gray_output == row.folder + "/04_spatial_clean.npy"
+        )
+        assert q["template_status"] == row.template_status
+        if row.prior_conflict:
+            assert row["filter"] == "identity" and row.review_required
         if row["filter"] == "identity":
             assert sha(rgb.tobytes()) == q["upstream_hash"]
         else:
@@ -82,11 +98,13 @@ def verify():
         for box in q["template_matches"]:
             x0, y0, w, l = [box[k] for k in ("x", "y", "width", "height")]
             assert 0 <= x0 <= 256 - w and 0 <= y0 <= 256 - l
-            cut = gray[y0 : y0 + l, x0 : x0 + w]
-            score = cosine(cut, cv2.resize(tm, (w, l)))
+            target, valid = rotated(tm, box["rotation"], box["scale"])
+            test = gray
+            cut = test[y0 : y0 + l, x0 : x0 + w]
+            score = cosine(cut[valid], target[valid])
             mx = max(mx, abs(score - box["similarity_score"]))
             assert box["zncc"] >= cfg["matching"]["threshold"]
-        if uid in samples or row["filter"] != "identity":
+        if uid in samples or row["filter"] != "identity" or row.prior_conflict:
             x, a, b, report = load(r)
             assert not (b & ~a).any()
             replay = process_spatial(x, a, b, report)
@@ -95,12 +113,20 @@ def verify():
                 and replay["template_status"] == row.template_status
             )
         manifests.append(
-            dict(image_id=uid, rgb_sha=sha(rgb.tobytes()), gray_sha=sha(gray.tobytes()))
+            dict(
+                image_id=uid,
+                rgb_sha=sha(rgb.tobytes()),
+                gray_sha=sha(gray.tobytes()),
+                **{
+                    f: sha((folder / f).read_bytes())
+                    for f in ("04_spatial_clean.npy", "04_rgb.png", "04_metrics.json")
+                },
+            )
         )
         if i % 500 == 0:
             print(i, flush=True)
     assert mx < 1e-5
-    write(ST / "output_sha.csv", manifests)
+    write(W / "output_sha.csv", manifests)
     result = dict(
         images=len(h),
         artifacts=len(h) * 3,
@@ -112,7 +138,7 @@ def verify():
         seconds=perf_counter() - start,
         real_world="PENDING HUMAN REVIEW",
     )
-    save(ST / "batch_check.json", result)
+    save(W / "batch_check.json", result)
     print(result)
 
 

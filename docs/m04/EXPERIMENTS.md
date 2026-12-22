@@ -1,4 +1,79 @@
-# Thực nghiệm M4 ngày 21/12/2026
+# Đối chứng M4 ngày 22/12/2026
+
+## Chọn nguồn và khóa
+
+120 nguồn khác nhau theo SHA-256 RGB và mã M3. Giữ nhóm nguồn M2, bỏ cặp gần trùng đã biết, nguồn giả lập M1, M3 và 100 nguồn M4 cũ, cùng 520 ảnh chờ xem lại. 90 nguồn từng tham gia hiệu chuẩn M1, 60 từng dùng hiệu chuẩn quang học M2. Không phát hiện trùng trong các danh sách đã lưu. Không bảo đảm phát hiện hết ảnh chụp gần nhau. Tất cả vẫn thuộc PlantVillage.
+
+Dùng 60 nguồn hiệu chuẩn, 30 xác thực và 30 giữ riêng. Mỗi nguồn có một đối chứng, chín mức Gaussian, bốn mức muối tiêu, hai mức xung ngẫu nhiên, mười trường hợp kết hợp hoặc biến đổi khác. Tổng 3.120 đầu vào. Đo đặc trưng trên 2.340 đầu vào đầu tiên. So các nhánh phục hồi trên 750 suy giảm giữ riêng và 30 đối chứng. Các mặt nạ cố định. Bộ chọn chỉ thấy ảnh đã suy giảm. Mã nguồn, thứ tự và mức ở `protocol.CASES` và `noise.degrade`. Miền hạt 45642 tách khỏi hạt lịch sử 45604.
+
+Hiệu chuẩn đặt sàn đồng thuận bằng cực đại đối chứng cộng biên. Hai cấu hình trên xác thực có F1 cho nhóm Gaussian mở rộng lần lượt 0,8845 và 0,9219. Đích này loại các trường hợp sau JPEG hoặc làm mờ khỏi nhóm dương. Dùng xếp hạng trung bình MSE, MAE và SSIM để so bảy mức trộn tại σ 2, 5, 10, 25, 40 trên 30 nguồn xác thực. Chọn dẫn hướng dưới 8 và song phương từ 8 với α cơ sở 1, giảm theo vùng. Đã khóa trước đánh giá. Đây là nhánh nghiên cứu.
+
+## So sánh cùng 750 suy giảm
+
+| Nhánh | PSNR dB | SSIM | MAE | Tốt hơn / bằng / kém hơn giữ nguyên |
+|---|---:|---:|---:|---:|
+| Giữ nguyên | 26,197 | 0,74219 | 10,263 | 0 / 750 / 0 |
+| V1 | 28,899 | 0,81021 | 8,566 | 389 / 354 / 7 |
+| Thử nghiệm đã khóa | 28,837 | 0,80208 | 9,302 | 481 / 213 / 56 |
+| Phát hành sau phủ quyết, chạy lại | 26,702 | 0,75668 | 9,447 | 211 / 535 / 4 |
+
+So MSE xám toàn khung với ảnh trước suy giảm. MSE bằng 0 cho PSNR vô hạn, tách đối chứng ra ngoài trung bình. Ba nhánh giữ đủ 30 đối chứng. Với 2.000 lần lấy lại 30 nguồn có hoàn lại, chênh PSNR thử nghiệm trừ V1 có khoảng bách phân vị 95% từ −0,252 đến +0,083 dB. SSIM từ −0,01251 đến −0,00384, MAE từ +0,652 đến +0,819. Không đủ bằng chứng thay bộ chọn cũ. Phương án dự phòng được chạy lại sau quyết định này trên cùng nguồn, không phải kiểm tra độc lập. Không đổi ngưỡng và không điều chỉnh tiếp theo kết quả chạy lại.
+
+Bộ chọn thử nghiệm làm xấu 30/30 ca ánh sáng không đều và 26 ca Gaussian, gồm 18/30 ở σ=25. Ca tăng MSE nhiều nhất là `cc456783b719ad8c` với ánh sáng không đều, tăng 12,304. Với nhánh phát hành, cả bốn ca xấu đều từ `d6326147af4401e3` khi thêm Gaussian 5, 7, 10 hoặc xung ngẫu nhiên 4%. Cả bốn đều dùng song phương. Kiểm tra xung nghiêm ngặt cũng khiến 90/90 biến thể muối tiêu 1–10% giữ nguyên. Nhánh phát hành chỉ sửa được 1/30 ca Gaussian kèm muối tiêu và cải thiện 30/30 ca Gaussian kèm xung ngẫu nhiên. Tỷ lệ bất lợi thấp phải đọc cùng số lần bỏ qua xử lý.
+
+## Giới hạn lựa chọn và đóng góp thành phần
+
+Giới hạn lý tưởng lấy cực đại từng biến thể trên 12 nhánh cùng phạm vi. PSNR 29,815 dB, SSIM 0,83725. Với sai lệch biên ≤0,15 hoặc Δab ≤2 riêng rẽ, luôn cho phép giữ nguyên, PSNR lần lượt 29,688 và 29,653. Các ngưỡng này chỉ dùng phân tích. Khoảng cách V1 là 0,916 dB, thử nghiệm 0,978 và phát hành 3,112. Có 63 trường hợp thử nghiệm giữ nguyên dù có lựa chọn PSNR tốt hơn, gồm 20 chưa đủ giảm nhiễu, 18 do màu, 15 có cờ mới, 9 mờ và 1 nhiều lý do. Phát hành bỏ lỡ 366/750. Giới hạn phụ thuộc danh sách ứng viên, không phải mức tối đa tuyệt đối.
+
+| Đối chứng thành phần | PSNR | SSIM | MAE | Xấu đi |
+|---|---:|---:|---:|---:|
+| Ước lượng vùng phẳng và lọc đơn giản | 29,113 | 0,8191 | 8,511 | 1,20% |
+| Thêm phát hiện nhẹ | 27,849 | 0,8172 | 8,766 | 23,47% |
+| Nhận diện xung mới | 27,911 | 0,8148 | 9,271 | 25,87% |
+| Chọn họ lọc, chưa bảo vệ | 29,424 | 0,8257 | 8,815 | 6,27% |
+| Bảo vệ theo vùng | 29,350 | 0,8228 | 8,919 | 7,73% |
+| Ứng viên đầu qua kiểm tra ảnh | 28,984 | 0,8056 | 9,258 | 7,47% |
+| Thêm đối chiếu M1, chưa thử lại | 28,793 | 0,8006 | 9,350 | 6,00% |
+| Thử lại nửa cường độ khi phù hợp | 28,837 | 0,8021 | 9,302 | 7,47% |
+
+Nhánh trộn trùng nhánh bảo vệ vì cả hai mức α xác thực đều bằng 1. Đây là các đối chứng dùng chung phép tính, thời gian từng dòng không đại diện thời gian API độc lập. Trên bảy nhóm kết hợp chung, trung vị rồi song phương đạt 22,166 dB, thứ tự ngược 22,039, trung vị chọn lọc rồi dẫn hướng 23,659, bộ chọn thử nghiệm 23,214. Không đưa kết quả chọn sau so sánh này vào luồng chính.
+
+Hồi quy 600 suy giảm cũ cho V1 29,975 dB, SSIM 0,82479, MAE 6,462 và 11 ca xấu. Nhánh thử nghiệm đạt 29,850 dB, 0,81554, 7,216 và 22 ca xấu. MSE V1 khớp từng dòng lưu trữ kể cả 25 đối chứng. Không so sánh điểm tuyệt đối giữa hai tập.
+
+## Tái lập trong cây đầu ra riêng
+
+Giữ hồ sơ M1–M3, các bảng nghiên cứu V1 và mẫu cục bộ. `outputs/research/m04/v1` chứa đầu ra V1 nguyên trạng. Khôi phục mã V1 bằng `git worktree add --detach ../agrileaf-m04-history m04-v1-before-optimization`. Chỉ chạy lệnh lịch sử tại cây đó. Các tệp ảnh và đầu ra không lưu trên Git. Khi tái lập ở máy khác, tạo lại đối chứng V1 trước, đặt kết quả vào đường dẫn trên và giữ các bảng nguồn nghiên cứu ở `outputs/research/m04`.
+
+```powershell
+python -m experiments.m04.restore_template
+python -m experiments.m04.manifest record ../m04-protected.json
+python -m experiments.m04.data
+python -m experiments.m04.forensics
+python -m experiments.m04.protocol
+python -m experiments.m04.measure
+python -m experiments.m04.select
+python -m experiments.m04.pose
+python -m experiments.m04.select lock
+python -m experiments.m04.pose held
+python -m experiments.m04.paired
+python -m experiments.m04.results
+python -m experiments.m04.fallback
+python -m experiments.m04.diagnostics
+python -m experiments.m04.benchmark
+python -m experiments.m04.run
+python tests/verify_m04.py
+python -m experiments.m04.manifest verify ../m04-protected.json
+python -m experiments.m04.finish
+python tests/run_m04_notebook.py
+python -m pytest -q
+python -m pip check
+```
+
+Trước `finish` bắt buộc xác minh tệp gốc và M1–M3 bằng danh mục SHA-256 lập trước khi chạy, ghi kết quả `study/protected.json` trên chính máy thực nghiệm. Mã `run` từ chối ghi đè cây xử lý cũ. Các bảng `policy` và `official` trong thí nghiệm lần lượt là bộ lọc thử nghiệm và bộ khớp xoay đã khóa. `guarded` mới là nhánh xuất ảnh. Số đo lô thử ban đầu được lưu ở `study/trial`. Tệp `v1_v2_comparison.csv` tách `held`, `historical` và `replay`. Xem `study/losses.csv` và `study/release_failures.csv` để tra ca xấu.
+
+---
+
+## Lịch sử V1 ngày 21/12/2026
 
 ## Chia nguồn và khóa
 
@@ -90,27 +165,3 @@ Giới hạn lựa chọn lý tưởng trong 17 nhánh đạt 30,807 dB, cách M
 MSE toàn khung giảm từ 506,468 xuống 216,444, trung bình RMSE giảm từ 19,549 xuống 11,588. MAE lá từ 9,271 xuống 7,085. MAE trên vùng ứng viên khả dụng từ 9,504 xuống 7,775. MAE vùng phẳng giảm 2,499 mức. Tỷ số biên mạnh trung bình so với tham chiếu là 0,953 và tỷ số độ lớn gradient trên vùng ứng viên là 1,040. Sai lệch biên tuyệt đối trung bình tăng từ 0,0943 lên 0,0966. Tỷ lệ kênh chạm biên toàn ảnh giảm từ 2,325% xuống 1,031%. ΔE76 và Δab trung bình vùng lá so với ảnh bị suy giảm là 1,489 và 0,396. Thay đổi màu và sai số phục hồi là hai phép đo khác nhau.
 
 Thử thêm trên 10 nguồn hiệu chuẩn, song phương cạnh 5, σ màu 30, σ vị trí 2. Quét α 0 / 0,15 / 0,25 / 0,50 / 0,75 / 1 cho các cách dịch sáng. Tại α=1 với nhiễu cộng chung σ=15, Δab từng kênh RGB 0,737, RGB liên kênh 0,697, Y 0,379, L* 0,505, dịch sáng 0,352, riêng lá 0,332, bảo vệ theo vùng 0,201. Bảo vệ theo vùng giữ tỷ số kết cấu ứng viên 0,893 thay vì 0,714 khi dịch đều, nhưng MAE RGB tăng từ 8,896 lên 9,285. Khi nhiễu độc lập từng kênh, lọc RGB riêng cho MAE 8,900 tốt hơn 12,106 của phương án bảo vệ theo vùng. Cần thận trọng khi áp dụng cho nhiễu màu.
-
-## Tái lập
-
-Chạy từ gốc trong môi trường agrileaf sau khi có dữ liệu, đầu ra chính thức M1–M3 và bảng nguồn nghiên cứu liệt kê ở `experiments/m04/data.py`. Dùng cây đầu ra riêng nếu muốn giữ thời gian và bản đo cũ. Khóa đã tồn tại sẽ được đối chiếu khi xác thực. Không mở dữ liệu giữ riêng để chọn lại cấu hình.
-
-```powershell
-python -m experiments.m04.data
-python -m experiments.m04.calibrate
-python -m experiments.m04.compare
-python -m experiments.m04.templates
-python -m experiments.m04.validate
-python -m experiments.m04.templates held
-python -m experiments.m04.evaluate
-python -m experiments.m04.analysis
-python -m experiments.m04.speed
-python -m experiments.m04.run
-python tests/verify_m04.py
-python -m experiments.m04.finish
-python tests/run_m04_notebook.py
-python -m pytest -q
-python -m pip check
-```
-
-Bảng chi tiết nằm trong `outputs/m04`. `outputs/research/m04` giữ chia nguồn, dữ liệu hiệu chuẩn, bảng từng mức, phân vị, ca xấu, kết quả từng nguồn và kiểm tra sổ. `finish` chỉ đính kèm biên bản SHA-256 thượng nguồn nếu có `upstream_check.json` từ lần đối chiếu riêng. Không dùng biên bản của máy khác để xác nhận dữ liệu hiện tại.

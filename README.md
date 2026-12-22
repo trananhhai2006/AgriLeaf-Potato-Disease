@@ -13,7 +13,7 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 | M1 | Image Quality Assessment – Đánh giá chất lượng ảnh | Nghiệm thu kỹ thuật, 0/260 phiếu độc lập |
 | M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
 | M3 | Histogram Processing – Xử lý biểu đồ mức xám | Thuật toán 2.0 đã nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
-| M4 | Spatial Filtering & Template Matching – Lọc không gian và định vị mẫu | Nghiệm thu kỹ thuật 1.0, chờ rà soát ảnh thật |
+| M4 | Spatial Filtering & Template Matching – Lọc không gian và định vị mẫu | Nghiệm thu kỹ thuật 2.0, chờ rà soát ảnh thật |
 | M5 | Frequency Filtering – Lọc miền tần số | Chưa triển khai |
 | M6 | Edge & Sharpening – Dò biên và làm nét | Chưa triển khai |
 | M7 | Compression – Nén ảnh | Chưa triển khai |
@@ -79,7 +79,7 @@ spatial = process_spatial(out["rgb"], out["leaf_mask"], out["lesion_mask"], out)
 print(spatial["selected_filter"], spatial["template_matches"], spatial["review_required"])
 ```
 
-M4 giữ nguyên 2.150/2.152 ảnh, gồm cả 518 ảnh chờ rà soát. Hai ảnh được lọc có thêm cờ nhiễu M1 và cần kiểm tra trước khi xử lý tiếp. Trên 600 biến thể nhiễu giữ riêng, PSNR trung bình tăng từ 24,168 lên 29,975 dB. Định vị đúng 247/275 cảnh chèn mẫu. Kết quả này chỉ áp dụng cho [thực nghiệm giả lập](docs/m04/EXPERIMENTS.md). Xem [giới hạn](docs/m04/LIMITATIONS.md) và [hợp đồng bàn giao M5](docs/m04/INTEGRATION_GUIDE.md).
+M4 2.0 giữ nguyên cả 2.152 ảnh và chuyển 520 hồ sơ cần xem xét sang M5. Không phát sinh cờ M1 mới. Bộ lọc thử nghiệm làm tăng sai số ở 56/750 biến thể giữ riêng, nên bản phát hành dùng bộ chọn cũ có kiểm tra an toàn. Khớp xoay chỉ dùng trong chế độ nghiên cứu do nhận nhầm 4/30 nền không cài mẫu. Xem [đối chứng](docs/m04/EXPERIMENTS.md), [giới hạn](docs/m04/LIMITATIONS.md) và [hợp đồng M5](docs/m04/INTEGRATION_GUIDE.md).
 
 ## Thực hành và kết quả
 
@@ -100,7 +100,7 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |
 | `modules/m03_histogram.py`, `modules/m03_core/` | API M3, biểu đồ, ánh xạ và điều phối theo rủi ro |
 | `modules/m04_spatial_filter.py`, `modules/m04_core/` | API M4, lọc không gian, điều phối và định vị mẫu |
-| `experiments/m04/`, `docs/m04/` | [Thực nghiệm](docs/m04/EXPERIMENTS.md), [hiệu năng](docs/m04/PERFORMANCE.md) và [100 câu vấn đáp](docs/m04/VAN_DAP.md) |
+| `experiments/m04/`, `docs/m04/` | [Thực nghiệm](docs/m04/EXPERIMENTS.md), [hiệu năng](docs/m04/PERFORMANCE.md) và [132 câu vấn đáp](docs/m04/VAN_DAP.md) |
 | `experiments/m03/`, `docs/m03/` | [Tham chiếu](docs/m03/REFERENCE_SELECTION.md), [hạn chế](docs/m03/LIMITATIONS.md) và [110 câu vấn đáp](docs/m03/VAN_DAP.md) |
 | `experiments/m02/`, `docs/m02/` | [Tái lập](docs/m02/EXPERIMENTS.md), [hạn chế](docs/m02/LIMITATIONS.md) và [66 câu vấn đáp](docs/m02/VAN_DAP.md) |
 | `experiments/m01/` | Chạy lô, đối chứng, đo hiệu năng và rà soát mù |

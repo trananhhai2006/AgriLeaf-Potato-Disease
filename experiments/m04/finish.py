@@ -1,150 +1,103 @@
-"""Đối chiếu sau xử lý. Ghi chú mâu thuẫn M1 và bảo toàn quyết định đã khóa."""
+"""Đối chiếu độc lập các bảng, kết quả sau phủ quyết và dấu vết đầu ra."""
 
-import cv2
 import numpy as np
 import pandas as pd
-from modules.m04_spatial_filter import process_spatial
-from modules.m04_core.evaluation import structure
-from .data import ST, OUT, CONFIG, read, save, load, records, write, m
-from .noise import CASES, degrade
+from .protocol import W, OLD
+from .data import read, save, write, OUT, CONFIG, sha
+from .results import KEY, METRICS
 
 
 def finish():
-    cv2.setNumThreads(1)
-    doc = read(CONFIG)
-    batch = read(ST / "batch_check.json")
-    assert doc == read(OUT / "parameters.json") == read(ST / "locked.json")
-    assert doc["sha256"] == batch["sha256_config"] == read(OUT / "run.json")["config"]
-
-    def table(name):
-        return pd.read_csv(OUT / (name + ".csv"))
-
-    h = table("m05_handoff")
-    inputs = records().set_index("image_id", drop=False)
-    assert set(h.image_id) == set(inputs.index) and h.image_id.is_unique
-    for name in [
-        "noise_statistics",
-        "filter_selection",
-        "template_matching",
-        "color_preservation",
-        "structure_preservation",
-        "benchmark",
-    ]:
-        df = table(name)
-        assert set(df.image_id) == set(h.image_id) and df.image_id.is_unique
-    assert set(table("review_queue").image_id) == set(h[h.review_required].image_id)
-    assert set(table("failure_cases").image_id) >= set(h[h.review_required].image_id)
-    assert not (h.inherited_review & (~h.review_required | h["filter"].ne("identity"))).any()
-    full = (
-        h.merge(table("color_preservation"))
-        .merge(table("structure_preservation"))
-        .merge(table("benchmark"))
+    report = read(W / "batch_check.json")
+    assert report["sha256_config"] == read(CONFIG)["sha256"] == read(W / "locked.json")["sha256"]
+    assert read(OUT / "parameters.json") == read(CONFIG)
+    sources = pd.read_csv(W / "sources.csv")
+    assert len(sources) == sources.image_id.nunique() == sources.m3_hash.nunique() == 120
+    checks = pd.read_csv(W / "output_sha.csv")
+    hand = pd.read_csv(OUT / "m05_handoff.csv")
+    assert len(checks) == checks.image_id.nunique() == len(hand) == hand.image_id.nunique() == 2152
+    assert set(checks.image_id) == set(hand.image_id)
+    assert set(pd.read_csv(OLD / "inspection_queue.csv").image_id) <= set(
+        hand[hand.review_required].image_id
     )
-    assert len(full) == len(h)
-    full["changed"] = full["filter"].ne("identity")
-    full["matched"] = full.template_status.eq("match")
-    for key in ("label", "inherited_review"):
-        groups = full.groupby(key)
-        t = groups[["changed", "matched", "review_required", "m1_before", "m1_after"]].sum()
-        t["images"] = groups.size()
-        t = t.join(
-            groups[
-                [
-                    "noise_estimate",
-                    "residual_noise",
-                    "delta_e",
-                    "delta_ab",
-                    "edge_ratio",
-                    "texture_ratio",
-                    "api_ms",
-                ]
-            ].mean()
-        )
-        write(ST / ("real_" + key + ".csv"), t.reset_index())
-    # Đo lại trên toàn bộ điểm, kể cả điểm có dấu hiệu xung.
-    diagnostics = []
-    for row in h[h["filter"] != "identity"].itertuples():
-        x, a, b, _ = load(inputs.loc[row.image_id])
-        after = m.read_rgb(OUT / row.folder / "04_rgb.png")
-        q = read(OUT / row.folder / "04_metrics.json")
-        changed = (x != after).any(2)
-        diagnostics.append(
-            dict(
-                image_id=row.image_id,
-                changed=changed.sum(),
-                inside_leaf=(changed & a).sum(),
-                inside_candidate=(changed & b).sum(),
-                new_flags="|".join(
-                    k
-                    for k, v in q["quality_after"]["policy_flags"].items()
-                    if v and not q["quality_before"]["policy_flags"][k]
-                ),
-                **structure(x, after, a, b, np.zeros_like(a)),
-            )
-        )
-    write(OUT / "changed_pixels.csv", diagnostics)
-    h["inspect_before_m5"] = (
-        h.review_required
-        | (h.m1_after & ~h.m1_before)
-        | (h.noise_uncertainty & h["filter"].ne("identity"))
+    assert hand.new_flags.isna().all()
+    assert len(list((OUT / "processing").rglob("04_metrics.json"))) == 2152
+    assert checks.iloc[:, -3:].apply(lambda x: x.str.fullmatch("[0-9a-f]{64}")).all().all()
+    data = pd.read_csv(OUT / "synthetic_evaluation.csv")
+    raw = data.query("method=='identity'").set_index(KEY)
+    g = pd.read_csv(W / "fallback.csv").set_index(KEY)
+    assert len(g) == 780 and g.index.is_unique and set(g.index) == set(raw.index)
+    assert set(g.index.get_level_values(0)) == set(sources.query("split=='held'").image_id)
+    assert g.config_hash.eq(report["sha256_config"]).all()
+    g["unchanged"] = g.output_hash == raw.output_hash.reindex(g.index)
+    diff = g.mse - raw.mse.reindex(g.index)
+    g["win"] = diff < 0
+    g["tie"] = diff == 0
+    g["loss"] = diff > 0
+    assert g[g.kind == "clean"].unchanged.all()
+    new = g[g.kind != "clean"].copy()
+    oracle = pd.read_csv(OUT / "oracle_analysis.csv").set_index(KEY)
+    oracle["guarded"] = new.psnr
+    oracle["guarded_gap"] = oracle.ideal - oracle.guarded
+    oracle["guarded_missed"] = new.unchanged & (oracle.guarded_gap > 0)
+    assert (oracle.guarded_gap >= -1e-6).all()
+    write(OUT / "oracle_analysis.csv", oracle.reset_index())
+    write(W / "release_failures.csv", new[new.loss].reset_index())
+    write(
+        W / "release_family.csv",
+        new.groupby(["kind", "added", "rate"])[METRICS].mean().reset_index(),
     )
-    write(OUT / "m05_handoff.csv", h)
-    write(OUT / "inspection_queue.csv", h[h.inspect_before_m5])
-    src = pd.read_csv(ST / "sources.csv")
-    data = table("synthetic_evaluation")
-    assert len(data) == 100 * len(CASES) * 17 and data.method.nunique() == 17
-    assert data.split.equals(data.image_id.map(src.set_index("image_id").split))
-    assert len(table("noise_estimation")) == 2500 and len(table("oracle")) == 2400
-    assert (
-        len(table("held_source_evaluation")) == 25 * 17 and len(table("ablation_results")) == 3 * 17
-    )
-    assert len(table("template_evaluation")) == 25 * 12 * 3
-    speed = table("separable_benchmark")
-    assert len(speed) == 180 and speed.max_error.max() < 1e-8
-    # Chỉ dùng dữ liệu quan sát được tại thời điểm lọc.
-    replay = 0
-    for r in src.groupby("split").head(1).itertuples():
-        x, a, b, q = load(r)
-        meta = {
-            k: q[k]
-            for k in [
-                "image_id",
-                "version",
-                "module",
-                "config_sha256",
-                "review_required",
-                "mask_trusted",
+    summary = pd.read_csv(OUT / "v1_v2_comparison.csv")
+    summary = summary[summary.method != "guarded"]
+    extra = dict(split="replay", method="guarded", **new[METRICS].mean().to_dict())
+    write(OUT / "v1_v2_comparison.csv", pd.concat([summary, pd.DataFrame([extra])]))
+    frame = pd.read_csv(OUT / "held_source_evaluation.csv")
+    write(
+        OUT / "held_source_evaluation.csv",
+        pd.concat(
+            [
+                frame[frame.method != "guarded"],
+                new.groupby(["image_id", "method"])[METRICS].mean().reset_index(),
             ]
-        }
-        for kind, s, p in [CASES[i] for i in (0, 4, 10, 19)]:
-            noisy = degrade(x, r.image_id, kind, s, p)
-            result = process_spatial(noisy, a, b, meta)
-            run = data[
-                (data.image_id == r.image_id)
-                & (data.method == "policy")
-                & (data.kind == kind)
-                & (data.added == s)
-                & (data.rate == p)
-            ].iloc[0]
-            assert result["selected_filter"] == run.chosen
-            assert np.isclose(
-                np.mean((result["gray"].astype(float) - m.rgb_to_gray(x)) ** 2), run.mse, rtol=1e-10
-            )
-            replay += 1
-    check = ST / "upstream_check.json"
-    result = dict(
-        **batch,
-        upstream=read(check) if check.exists() else None,
-        benchmark_rows=len(speed),
-        sources=len(src),
-        synthetic_rows=len(data),
-        replayed=replay,
-        handoff=len(h),
-        inspect_before_m5=int(h.inspect_before_m5.sum()),
-        template_scenes=300,
+        ),
     )
-    save(OUT / "verification.json", result)
-    print(result)
+    q = pd.read_csv(OUT / "template_rotation_evaluation.csv").query("method=='official'")
+    assert len(q) == 840 and set(q.image_id) == set(g.index.get_level_values(0))
+    write(
+        W / "by_class.csv",
+        hand.groupby("label")
+        .agg(
+            n=("image_id", "size"),
+            identity=("filter", lambda x: (x == "identity").sum()),
+            review=("review_required", "sum"),
+            inherited=("inherited_review", "sum"),
+            before=("m1_before", "sum"),
+            after=("m1_after", "sum"),
+            matches=("template_status", lambda x: (x == "match").sum()),
+            noise=("noise_estimate", "mean"),
+            after_noise=("residual_noise", "mean"),
+            edge=("edge_ratio", "mean"),
+            texture=("texture_ratio", "mean"),
+            delta_e=("delta_e", "mean"),
+        )
+        .reset_index(),
+    )
+    upstream = read(W / "protected.json")
+    assert upstream["count"] == 34561
+    report.update(
+        upstream=upstream,
+        manifest_hash=sha((W / "output_sha.csv").read_bytes()),
+        review=int(hand.review_required.sum()),
+        synthetic_sources=len(sources),
+        new_flags=int(hand.new_flags.notna().sum()),
+        release_replay=extra,
+        missed=int(oracle.guarded_missed.sum()),
+        gap=oracle.guarded_gap.mean(),
+        policy="guarded",
+        research="PARTIAL",
+    )
+    save(OUT / "verification.json", report)
+    print(report)
 
 
 if __name__ == "__main__":

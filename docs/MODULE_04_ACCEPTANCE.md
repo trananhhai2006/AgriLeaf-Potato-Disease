@@ -1,37 +1,49 @@
-# Nghiệm thu M4 · Lọc không gian thích ứng và định vị mẫu
+# Nghiệm thu Module 4 · Lọc không gian thích ứng và khớp mẫu
 
-**Ngày 21/12/2026 · Thuật toán 1.0 · Mốc trước triển khai `ca46e7f`**
+Ngày 22/12/2026 · Phiên bản 2.0 · Mốc đối chứng `87c25e9`, thẻ `m04-v1-before-optimization`.
 
-| Phạm vi | Trạng thái | Bằng chứng |
+| Phạm vi | Kết luận | Căn cứ |
 |---|---|---|
-| Nghiệm thu kỹ thuật theo các hạng mục chức năng M4 | **PASS** | 263/263 kiểm thử, 16 ô mã, đọc lại 2.152 bộ đầu ra, 2.152 dòng bàn giao |
-| Phục hồi giả lập và định vị | **PARTIAL** | Vượt giữ nguyên theo trung bình, có 11 ca kém hơn, trượt khi xoay và còn sai lệch kết cấu |
-| Chất lượng thực tế | **PENDING HUMAN REVIEW** | Chưa có ảnh sạch và nhãn tổn thương độc lập. Hai ảnh thay đổi cần kiểm tra thêm |
+| Kỹ thuật | PASS | 287/287 kiểm thử, nhân mới chạy 21 ô mã trong 17,308 giây, 6.456 tệp chính đọc lại đủ |
+| Nghiên cứu | PARTIAL | Nhận diện nhẹ và định vị xoay tiến bộ. Tổn thất phục hồi và khớp nhầm chưa đạt yêu cầu triển khai mặc định |
+| Ảnh thật | PENDING HUMAN REVIEW | 520 hồ sơ, chưa có nhãn chất lượng hoặc tổn thương độc lập |
 
-Đã đọc [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view). Phần M4 yêu cầu bảng PSNR Gaussian và muối tiêu cho bốn bộ lọc, tỷ số chi phí phân tách và tọa độ Cosine. Xem [bảng bắt buộc](m04/EXPERIMENTS.md), [phân tách](m04/SEPARABLE_FILTERING.md) và [định vị](m04/TEMPLATE_MATCHING.md). Đã kiểm tra bằng ma trận 3, 4, 5, 8 tự dựng. Chưa có bản giáo trình để xác minh trùng từng ma trận in trong sách.
+## Quyết định phát hành
 
-## Đầu vào và tính toàn vẹn
+Một API `modules.m04_spatial_filter.process_spatial`, một sổ `notebooks/04_spatial_filter.ipynb`, một khóa `configs/m04_spatial_filter.json`. Giữ bộ chọn cũ cùng kiểm tra xung và quyền phủ quyết của M1. Đầu dò nhẹ mới là tín hiệu chẩn đoán. Giữ khớp đa tỷ lệ cho chế độ thích ứng và cho phép xoay trong chế độ nghiên cứu. Không điều chỉnh ngưỡng theo kết quả giữ riêng. Các quy trình hiệu chuẩn, phân tích, khớp mẫu và xác thực cũ đã chuyển về lịch sử Git. Bộ chấm dùng chung được giữ trong `experiments/m04/evaluate.py`.
 
-- M1 2.1 tại `5864c38`, M2 2.0 tại `515b938`, M3 2.0 tại `ca46e7f`. Trước nâng cấp, 233 kiểm thử đạt. Sau bổ sung 30 kiểm thử M4, toàn bộ 263 đạt. `pip check` không báo xung đột. Không thêm thư viện.
-- M3 giữ 1.533 ảnh, hiệu chỉnh 619 ảnh, chuyển 518 ca hậu kiểm. Còn 243 cảnh báo theo tiêu chí cũ. Tỷ số tần số cao 1,066 ở nhóm đã hiệu chỉnh chưa chứng minh nhiễu.
-- Điểm khôi phục `m03-complete-before-m04`, kho sao lưu cục bộ `D:/AgriLeaf-Backups/ca46e7f-before-m04` chứa mã, tệp đầu vào và đầu ra chính thức. 34.560 tệp được kiểm tra SHA-256, gồm 6.456 ảnh thô. Mã băm bản kê `c30b6f05cd0627bf85cabc37a559cd8f442f4d67d095d03e5779d5d9803ca836`. Tệp nghiên cứu cũ ngoài phạm vi bản sao đầu ra chính thức.
-- `tests/verify_m04.py` đọc lại 6.456 tệp bắt buộc. Không thiếu dòng hay tệp, 0 điểm ứng viên ngoài lá. Sai lệch Cosine khi tính lại hộp đã lưu là 1,1921×10⁻⁷. Đối chiếu thêm 12 dự đoán API với các nhánh đã chấm. [Notebook](../notebooks/04_spatial_filter.ipynb) chạy đủ 16 ô mã trong nhân agrileaf mới. Bản lưu Git không có kết quả nhúng.
+Đã kiểm thử lại tương quan, tích chập, bốn cách xử lý biên, bộ lọc trung bình, nhị thức, Gaussian, trung vị, lọc tách, SVD và Cosine. Giữ ví dụ tính tay và đối chứng thư viện. Xem [lý thuyết](m04/THEORY.md), [thuật toán](m04/ALGORITHMS.md), [lọc tách](m04/SEPARABLE_FILTERING.md), [132 câu vấn đáp](m04/VAN_DAP.md). Giữ 263 kiểm thử cũ, thêm 24 ca. `python -m pip check` không báo xung đột.
 
-## Kết quả chính
+## Thực nghiệm và giới hạn
 
-100 nguồn cho 2.400 ảnh suy giảm và 100 đối chứng. Ở 600 ảnh suy giảm từ 25 nguồn giữ riêng, PSNR tăng từ 24,168 lên 29,975 dB, SSIM từ 0,69736 lên 0,82479, MAE giảm từ 9,001 xuống 6,462. Cả 100 đối chứng không thêm nhiễu giữ nguyên. Định vị đa tỷ lệ khớp đúng 247/275 cảnh ghép và 0/25 cảnh âm trả hộp. Không có bằng chứng về độ chính xác nhận diện bệnh.
+| Trên cùng 750 suy giảm | PSNR dB | SSIM | MAE | Kém hơn giữ nguyên |
+|---|---:|---:|---:|---:|
+| Giữ nguyên | 26,197 | 0,74219 | 10,263 | 0 |
+| Bộ chọn V1 | 28,899 | 0,81021 | 8,566 | 7 |
+| Nhánh thử nghiệm khóa trước | 28,837 | 0,80208 | 9,302 | 56 |
+| Bản phát hành, chạy lại sau lựa chọn | 26,702 | 0,75668 | 9,447 | 4 |
 
-| Nhóm | Ảnh | Giữ nguyên | Trung vị chọn lọc | Hậu kiểm | Có cờ M1 trước → sau | Khớp mẫu |
-|---|---:|---:|---:|---:|---:|---:|
-| Đốm vòng | 1.000 | 1.000 | 0 | 166 | 150 → 150 | 1 |
-| Mốc sương | 1.000 | 1.000 | 0 | 269 | 236 → 236 | 0 |
-| Khỏe | 152 | 150 | 2 | 83 | 13 → 15 | 0 |
-| Tổng | 2.152 | 2.150 | 2 | 518 | 399 → 401 | 1 |
+Có 120 nguồn khác bộ M4 cũ, chia 60/30/30. Cả ba nhánh giữ nguyên 30/30 đối chứng giữ riêng. Nhánh thử nghiệm không thay được V1. Phương án phát hành đạt 0,53% ca xấu khi kiểm tra lại, nhưng bỏ lỡ 366/750 cơ hội theo PSNR, cách giới hạn lý tưởng 3,112 dB so với mục tiêu 0,5. Bốn ca xấu cùng một nguồn. Kết quả chạy lại không có tính độc lập để chứng minh ưu thế của phương án dự phòng.
 
-Số có cờ là số ảnh có ít nhất một cờ điều phối M1 hiện tại. Tiêu chí này khác bộ cảnh báo cũ của M3. Tất cả ảnh hậu kiểm được giữ nguyên. 2.150 ảnh thiếu bằng chứng phân loại nhiễu, 2 ảnh nghi xung ngẫu nhiên dùng cạnh 3 và α=1 tại điểm bị chọn. Không có ảnh thật áp dụng Gaussian, song phương hay dẫn hướng. Chỉ báo nhiễu và độ ổn định được tổng hợp theo lớp tại `outputs/research/m04/real_label.csv`. Khớp duy nhất là ảnh nguồn của mẫu. Trong 2.151 ca không trả hộp, 95 mặt nạ không đáng tin cậy không chạy định vị.
+[Phân tích nhiễu](m04/NOISE_ANALYSIS.md) ghi 150/150 trường hợp Gaussian nhẹ được phát hiện ở nhánh mới, với hạn chế nặng ở σ cao. [Khớp mẫu](m04/TEMPLATE_MATCHING.md) định vị đúng 720/720 cảnh cài mẫu trên lưới đã biết, gồm 30/30 ca thuần xoay 90°, nhưng nhận nhầm 4/30 nền tự nhiên không cài. [Đối chứng chi tiết](m04/EXPERIMENTS.md) gồm hồi quy 600 ca cũ, kiểm tra thành phần, khoảng tin cậy, ca xấu và lệnh tái lập.
 
-Bộ chọn đã giữ 518 trạng thái hậu kiểm, không phát sinh cờ rà soát mới theo quy tắc khóa. Hậu kiểm số liệu nhận thấy hai ảnh đã lọc có thêm cờ nhiễu M1. [Bảng phân tích riêng](m04/LIMITATIONS.md) bổ sung hai mã ảnh này vào danh sách 520 ảnh cần xem trước M5. Không có điểm ứng viên M2 nào bị thay trên hai ảnh.
+## Lô chính thức
 
-## Bàn giao
+| Nhóm | Số ảnh giữ nguyên | Kế thừa | Cần xem trước M5 | Có cờ M1 trước / sau | Khớp |
+|---|---:|---:|---:|---:|---:|
+| Đốm vòng | 1.000 | 166 | 166 | 150 / 150 | 1 |
+| Mốc sương | 1.000 | 269 | 269 | 236 / 236 | 0 |
+| Khỏe | 152 | 83 | 85 | 13 / 13 | 0 |
+| Tổng | 2.152 | 518 | 520 | 399 / 399 | 1 |
 
-Thời gian lô 363,243 giây, 5,924 ảnh/giây, bộ nhớ đỉnh 104,59 MiB. Xem [hiệu năng](m04/PERFORMANCE.md), [lý thuyết](m04/THEORY.md), [thuật toán](m04/ALGORITHMS.md), [ước lượng nhiễu](m04/NOISE_ANALYSIS.md), [100 câu vấn đáp](m04/VAN_DAP.md) và [hợp đồng M5](m04/INTEGRATION_GUIDE.md). Một API `modules.m04_spatial_filter.process_spatial`. Dữ liệu M5 đã sẵn sàng để đọc, chưa triển khai bất kỳ phép lọc tần số nào.
+Toàn bộ dùng cạnh 1, α=0, không có σ lọc. 2.150 ảnh thiếu bằng chứng, hai ảnh từng bị nhận dạng xung ngẫu nhiên đã chặn do mâu thuẫn. ΔE76 và Δab bằng 0, tỷ số biên và kết cấu bằng 1 trong sai số số thực. Không phát sinh cờ mới. 2.151 ảnh không khớp, ảnh khớp duy nhất là nguồn mẫu. [Hai ca thật](m04/REAL_IMAGE_FAILURE_ANALYSIS.md), [chính sách an toàn](m04/SAFETY_POLICY.md), [kết cấu](m04/TEXTURE_PRESERVATION.md) và [hạn chế](m04/LIMITATIONS.md) giải thích quyết định.
+
+Lô chạy 179,351 giây, 12,00 ảnh/giây, đỉnh 115,53 MiB. P50/P95 API 91,46/152,86 ms. So sánh xen kẽ trên cùng 34 ảnh cho trung vị V1 62,51 ms và phát hành 62,73 ms. Xem [phạm vi đo](m04/PERFORMANCE.md).
+
+## Kiểm chứng và bàn giao
+
+- Đã kiểm tra 34.561 tệp bảo vệ gồm dữ liệu, mẫu và thành phần M1–M3. Mã băm danh mục `f2e83710acd1be4a060475bd669a307477fe1790e6b706902dff1d957ec9b9f4`.
+- Bản sao nguồn và 6.717 tệp M4 cũ được kiểm tra trước thay đổi. Kết quả đối chứng ở `outputs/research/m04/v1`.
+- Khóa tham số `6f84cb5f09fa2ea9f5d7b58c6450272f4a151b470ff6fb8a5c3998f042ae8573`. Danh mục kết quả `outputs/research/m04/study/output_sha.csv` có SHA-256 `1f9efe79eea478739db03e9072e2fad6af6d8f3e545d8e46b2e8c7904bd1dedc`.
+- `tests/verify_m04.py` đọc PNG bằng Pillow, nạp NPY không cho phép đối tượng tuần tự hóa, đối chiếu ảnh xám, JSON, liên kết nguồn và trạng thái. Sai số Cosine lớn nhất 1,20×10⁻⁷. Không thiếu tệp, không có điểm ứng viên ngoài lá.
+- [Hợp đồng M5](m04/INTEGRATION_GUIDE.md) dùng `outputs/m04/m05_handoff.csv` đủ 2.152 mã duy nhất. Giữ 520 ca cần xem xét, các ca còn lại chưa có bằng chứng cần lọc tần số. M5 chưa triển khai.

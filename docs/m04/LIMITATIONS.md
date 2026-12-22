@@ -1,5 +1,13 @@
 # Giới hạn và trường hợp cần xem lại
 
+## Phạm vi phát hành 2.0
+
+Xác nhận kỹ thuật tách khỏi hiệu quả phục hồi. Bộ chọn mới có 56/750 ca suy giảm và đã bị loại khỏi quyết định xuất ảnh. Bản dự phòng giảm còn 4/750 nhưng bỏ lỡ 366 ca có ứng viên điểm cao hơn. Không hiệu chuẩn lại bằng các ca này. Bộ khớp xoay báo nhầm trên 4/30 nền thật và chỉ có một mẫu chính, vì vậy chỉ dùng nghiên cứu. Các hộp không chứng minh bệnh.
+
+Rà soát đủ 520 ca trong `outputs/m04/review_queue.csv`. Hai ca lịch sử vẫn được giữ ngay cả khi quay về ảnh M3. Chưa có người xác nhận chất lượng hay tổn thương. **PENDING HUMAN REVIEW**.
+
+## Giới hạn đã ghi ở V1
+
 **Kiểm chứng ảnh thật đang chờ người đánh giá (PENDING HUMAN REVIEW).** Không có ảnh sạch chuẩn của từng lá hay nhãn tổn thương độc lập. Không suy ra hiệu quả phân loại bệnh từ PSNR, SSIM, kết cấu hay hộp mẫu.
 
 ## Hai ảnh có tín hiệu mâu thuẫn

@@ -21,7 +21,7 @@ def checked(doc: dict) -> dict:
     if (
         not isinstance(doc, dict)
         or not isinstance(doc.get("parameters"), dict)
-        or doc["parameters"].get("version") != "1.0"
+        or doc["parameters"].get("version") != "2.0"
         or digest(doc["parameters"]) != doc.get("sha256")
     ):
         raise ValueError("Sai khóa M4")

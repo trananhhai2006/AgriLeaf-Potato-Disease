@@ -1,5 +1,9 @@
 # Phân tách mặt nạ và kiểm tra tốc độ
 
+## Phạm vi kiểm chứng
+
+Công thức, mã hộp trắng và phép đo dưới đây được giữ từ V1. Các kiểm thử tương đương được chạy lại trong 2.0. Số liệu thời gian 180 cặp là đối chứng lịch sử từ `outputs/research/m04/v1/separable_benchmark.csv`. Không gộp với thời gian khớp mẫu và kiểm tra M1.
+
 Với ma trận khác 0, điều kiện tách chính xác là hạng 1. Viết $K=uv^T$. Khi phân rã $K=U\Sigma V^T$, lấy hai vectơ đầu nhân $\sqrt{\sigma_1}$. Hàm `factor` kiểm tra hạng số trước khi trả kết quả. Không thay một ma trận hạng cao bằng xấp xỉ hạng một.
 
 Áp dụng phương ngang với v rồi phương dọc với u. Ví dụ hàng Pascal [1,2,1]/4 cho mặt nạ 3×3 có hệ số giữa 4/16. Trên ma trận 1…9, ba tổng ngang tại cột giữa là 2, 5, 8. Tổng dọc có trọng số là (2+10+8)/4 = 5. Trung vị không thỏa tính tuyến tính này. Trong ma trận [[0,0,9],[0,0,9],[9,9,9]], trung vị hai chiều bằng 9, trung vị theo hai lượt bằng 0.

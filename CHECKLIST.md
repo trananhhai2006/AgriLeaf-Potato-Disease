@@ -11,7 +11,7 @@
 - [x] **M3 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_03_ACCEPTANCE.md) của thuật toán 2.0 ghi 233 kiểm thử đạt, đọc lại đủ 2.152 bộ đầu ra, 18 ô mã chạy từ nhân mới. Bảo toàn 483 ảnh hậu kiểm M2 và 35 ảnh cần rà soát tại M3.
 - [x] **M3 · Kiểm chứng giả lập đã chạy, mục tiêu nghiên cứu đạt một phần (PARTIAL)**. [3.300 biến thể từ 100 nguồn](docs/m03/EXPERIMENTS.md). Trên 825 biến thể giữ riêng, V2 đạt 19,151 dB, SSIM 0,83193 và MAE 28,146. Trung bình tốt hơn V1 và giữ nguyên. Bóng đổ, khuếch đại tín hiệu tần số cao và độ trễ còn hạn chế.
 - [ ] **M3 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [Giới hạn](docs/m03/LIMITATIONS.md) ghi 518 ca cần rà soát. Chưa có nhãn chuyên gia độc lập.
-- [x] **M4 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_04_ACCEPTANCE.md) ghi 263 kiểm thử đạt, 16 ô mã chạy từ nhân mới, 2.152 bộ kết quả đã đọc lại và 2.152 dòng bàn giao.
-- [x] **M4 · Mục tiêu nghiên cứu đạt một phần (PARTIAL)**. [Kết quả](docs/m04/EXPERIMENTS.md) trên 600 ca nhiễu giữ riêng cho PSNR 29,975 dB, SSIM 0,82479, MAE 6,462. Có 11 ca suy giảm. Khớp đúng 247/275 cảnh chèn mẫu, còn hạn chế khi xoay.
-- [ ] **M4 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [518 ca kế thừa và hai ảnh thay đổi cần xem thêm](docs/m04/LIMITATIONS.md).
+- [x] **M4 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_04_ACCEPTANCE.md) ghi 287 kiểm thử đạt, 21 ô mã chạy từ nhân mới, 2.152 bộ kết quả đã đọc lại và 2.152 dòng bàn giao.
+- [x] **M4 · Mục tiêu nghiên cứu đạt một phần (PARTIAL)**. [Kết quả](docs/m04/EXPERIMENTS.md) trên 750 suy giảm giữ riêng cho 56 ca xấu ở nhánh thử nghiệm và 7 ở V1. Bộ chọn dự phòng có 4 ca xấu khi chạy lại. Khớp xoay đúng 720/720 cảnh cài, báo nhầm 4/30 nền tự nhiên.
+- [ ] **M4 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [518 ca kế thừa và hai ca mâu thuẫn lịch sử](docs/m04/LIMITATIONS.md).
 - [ ] **M5–M7** chưa triển khai. Đã có [hợp đồng dữ liệu cho M5](docs/m04/INTEGRATION_GUIDE.md).

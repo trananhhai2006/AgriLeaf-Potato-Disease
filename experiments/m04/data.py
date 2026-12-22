@@ -88,7 +88,7 @@ def load(r, inspect=False):
     return x, a, b, q
 
 
-def cohort(df):
+def eligible(df):
     base = ROOT / "outputs/research"
     taken = set()
     for name in [
@@ -115,6 +115,11 @@ def cohort(df):
         .drop_duplicates("rgb_sha256")
         .sort_values("image_id")
     )
+    return pool
+
+
+def cohort(df):
+    pool = eligible(df)
     rows = []
     for split, n in [("calibration", 50), ("validation", 25), ("held", 25)]:
         parts = pool[pool.split == split].groupby("label")

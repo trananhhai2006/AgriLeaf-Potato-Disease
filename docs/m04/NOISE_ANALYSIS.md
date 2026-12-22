@@ -1,5 +1,22 @@
 # Nhận diện và ước lượng nhiễu
 
+## Kiểm tra mới trên nguồn giữ riêng
+
+Trên 270 ảnh thêm Gaussian chung ba kênh, sai số tuyệt đối trung bình σ của DCT vùng phẳng là 0,785, DCT toàn ảnh 1,423 và Haar 5,010 mức. DCT vùng phẳng chọn 25% khối 8×8 có độ lệch chuẩn thấp sau gộp 2×2. Ở σ 1, 2, 3, 5, 7, 10, 15, 25, 40 thì MAE tương ứng 0,140 / 0,169 / 0,196 / 0,245 / 0,412 / 0,468 / 0,592 / 1,633 / 3,208. Với 30 đối chứng, trung bình vẫn là 0,318. Đây là sai số so với nhiễu thêm, ảnh nguồn không bảo đảm sạch.
+
+Phân loại trên 480 ca đơn gồm 30 đối chứng, 270 Gaussian và 180 xung. Quy ước nhãn hỗn hợp dự đoán thuộc cả hai nhóm. Loại các tổ hợp nhân tạo khỏi phép tính này.
+
+| Đầu dò | Đúng trong cảnh báo | Tìm được trong ca dương | F1 | Báo sai trên ca âm | Bỏ sót |
+|---|---:|---:|---:|---:|---:|
+| Gaussian cũ | 97,24% | 52,22% | 0,680 | 1,90% | 47,78% |
+| Gaussian mới | 99,07% | 78,52% | 0,876 | 0,95% | 21,48% |
+| Xung cũ | 100% | 83,33% | 0,909 | 0% | 16,67% |
+| Xung mới | 75,63% | 100% | 0,861 | 19,33% | 0% |
+
+Gaussian nhẹ σ 1–7 tăng từ 21/150 lên 150/150. Ở σ 25 và 40 chỉ nhận ra 3/30 và 0/30. Độ lệch mạnh và cắt ngưỡng có thể tạo nhiều điểm cực trị giống xung. Vì vậy chẩn đoán mới được trả về riêng. Xem `light_noise_evaluation.csv` và `noise_estimation.csv` cho từng mức và sai số căn quân phương.
+
+## Đối chứng lịch sử V1
+
 Không dùng nhãn bệnh. Chỉ báo tần số cao 1,066 sau M3 còn chịu ảnh hưởng của biên và kết cấu. JPEG, nhòe và nhiễu xung có thể làm sai ước lượng Gaussian.
 
 ## Dấu hiệu

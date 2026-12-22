@@ -1,4 +1,6 @@
-# 100 câu vấn đáp M4
+# 132 câu vấn đáp M4
+
+Câu 1–100 giữ nội dung nền tảng và đối chứng V1. Câu 101–132 trình bày quyết định 2.0.
 
 ## Phép toán và xử lý biên
 
@@ -215,3 +217,70 @@
 99. **Vì sao M4 không xác nhận nhiễu tuần hoàn?** M4 chưa phân tích cấu trúc phổ. Trường này để trống khi chưa có bằng chứng và chỉ chuyển đề nghị kiểm tra.
 
 100. **M4 bàn giao gì cho M5?** Ma trận xám, RGB, đường dẫn mặt nạ, hồ sơ chất lượng, tham số, chỉ báo nhiễu còn lại, biên và trạng thái rà soát theo từng mã.
+
+
+## Quyết định và giới hạn M4 2.0
+
+101. **Vì sao V1 chỉ sửa hai ảnh?** Hai ảnh vượt ngưỡng xung ngẫu nhiên và qua các rào cũ. Việc giữ các ảnh khác không xác nhận tất cả đều sạch.
+
+102. **Hai ảnh có phát sinh cờ do đổi RGB sang LAB không?** Điểm thay khớp trung vị trên RGB. LAB chỉ phục vụ phép đo màu ở nhánh này.
+
+103. **Vì sao tỷ số kết cấu bù gần 1 dù có thay đổi?** Vị trí nghi xung ở hai vế đã được gán cùng giá trị. Cần đo thêm toàn vùng.
+
+104. **Cờ M1 mới có chứng minh bộ lọc sinh nhiễu không?** Chỉ chứng minh chỉ báo vượt ngưỡng. DCT tăng trong khi Haar giảm nên chưa rõ nguyên nhân vật lý.
+
+105. **Cách loại trừ sai khác chế độ M1?** Chạy lại cả trước và sau trong từng chế độ trên cùng mặt nạ, đối chiếu điểm và ngưỡng.
+
+106. **Vì sao hai mã đã giữ nguyên vẫn phải hậu kiểm?** Mâu thuẫn chưa có người xác nhận. Việc quay lại ảnh M3 chỉ loại bỏ thay đổi đang tranh cãi.
+
+107. **Cờ nào có quyền phủ quyết?** Cờ điều phối mới hoặc yêu cầu rà soát mới. Các cờ đo thô được ghi riêng để giải thích.
+
+108. **Nếu một cờ biến mất nhưng có cờ khác xuất hiện thì sao?** So hai tập tên cờ, vì so tổng số sẽ bỏ qua sự thay thế.
+
+109. **Tại sao thử DCT trên ô phẳng?** Giảm đóng góp của gân và ranh giới có cấu trúc vào độ lớn hệ số chi tiết.
+
+110. **Tại sao ô phẳng nhất vẫn có sai số?** Ô có thể còn kết cấu, lượng tử hóa và nhiễu sẵn có. Đối chứng có ước lượng trung bình 0,318.
+
+111. **Khi nào đồng thuận đa thang làm giảm độ nhạy?** Lấy giá trị nhỏ nhất khiến một chỉ báo thấp có thể chặn cả nhóm, nhất là sau làm mờ.
+
+112. **Vì sao Gaussian mạnh dễ bị nhầm với xung?** Nhiều điểm bị chặn về 0 hoặc 255 và có sai khác lớn với lân cận.
+
+113. **Vì sao kiểm tra cả cụm cực trị trước khi thay?** Giữa một mảng trắng có thể trùng trung vị. Chỉ xét phần dư sẽ tách bốn góc thành các điểm rời.
+
+114. **Vì sao đồng thuận ba kênh chưa đủ để nhận diện xung?** Vùng phản sáng tự nhiên cũng có ba kênh gần bằng nhau. Cần xét hình học và láng giềng.
+
+115. **Tại sao không cho đầu dò nhẹ mới tự quyết định lọc?** Nó nhận đúng nhóm nhẹ nhưng bỏ sót nhiều ca mạnh và có thể kích hoạt nhầm nhánh xung.
+
+116. **Khi nào phủ quyết cả ứng viên quá bảo thủ?** Một điểm không chắc có thể chặn hàng trăm điểm sửa hữu ích trên ảnh xung dày.
+
+117. **Tại sao bốn ca xấu không phải bốn ảnh nguồn?** Cùng mã d6326147af4401e3 được biến đổi theo ba mức Gaussian và một mức xung.
+
+118. **Tại sao tính khoảng tin cậy theo nguồn?** Các biến thể chia sẻ kết cấu. Lấy lại từng nguồn giữ phụ thuộc giữa những biến thể đó.
+
+119. **Giới hạn lý tưởng có thay đổi khi thêm ứng viên không?** Cực đại trên tập lớn hơn không giảm nếu mọi ứng viên cũ vẫn có mặt và được chấm giống nhau.
+
+120. **Vì sao khoảng cách lý tưởng tăng khi thêm rào an toàn?** Ứng viên ít sai số có thể vi phạm tiêu chí màu hoặc cờ M1. Giữ nguyên làm tăng phần lợi ích bị bỏ lỡ.
+
+121. **Tại sao PSNR tăng có thể đi kèm mất đốm nhỏ?** Sai số bình phương trung bình toàn khung có thể giảm mạnh ở nền dù chi tiết nhỏ trên lá mất đi.
+
+122. **Vì sao không đưa kết quả chạy lại vào bảng kiểm chứng độc lập?** Quyết định dùng nhánh dự phòng đã dựa vào kết quả của chính các nguồn ấy.
+
+123. **Vì sao dịch sáng chung hạn chế lệch màu?** Cùng mức cộng giữ các hiệu kênh nếu không vượt miền. M4 giới hạn theo kênh sát biên nhất.
+
+124. **Tại sao ảnh giống hệt có thể sai khác sau chuyển màu hai lần?** Làm tròn ở mỗi phép đổi làm mất một phần độ phân giải của biểu diễn màu.
+
+125. **Vì sao đa tỷ lệ không tự xử lý xoay?** Đổi kích thước giữ hướng bố trí các chi tiết, còn phép xoay thay hướng.
+
+126. **Tại sao cần xoay cả mặt nạ mẫu?** Các góc đệm không có dữ liệu thật. Bỏ chúng khỏi tích vô hướng và cả hai chuẩn.
+
+127. **Góc 270 độ so với −90 độ sai bao nhiêu?** Sai số vòng bằng 0 độ. Dùng hiệu ngắn nhất theo chu kỳ 360 độ.
+
+128. **IoU bằng 1 có nghĩa là khớp đa giác bệnh không?** Chỉ có cửa sổ vuông khớp cửa sổ cài mẫu. Không có đa giác bệnh chuẩn.
+
+129. **Vì sao hai đỉnh bằng nhau cần trạng thái riêng?** Điểm cao tại hai vị trí tách biệt không đủ xác định vị trí duy nhất.
+
+130. **Vì sao năm mẫu làm tăng khớp giả?** Mỗi mẫu tạo thêm cơ hội trùng ngẫu nhiên. Cần đối chứng âm cho toàn bộ ngân hàng.
+
+131. **Vì sao 720 lần định vị đúng vẫn chưa đủ bật xoay mặc định?** Các tư thế cùng lưới với bộ tìm và bốn nền không cài mẫu vẫn bị nhận nhầm.
+
+132. **M5 nên làm gì khi chỉ có cờ nhiễu chưa chắc chắn?** Đọc hồ sơ trước và sau, giữ trạng thái rà soát và yêu cầu bằng chứng tuần hoàn trước khi cân nhắc biến đổi phổ.

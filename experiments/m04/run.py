@@ -9,7 +9,7 @@ import pandas as pd
 import psutil
 from modules.m04_spatial_filter import process_spatial
 from modules.m04_core.config import locked, template, digest
-from modules.m04_core.template_matching import similarity
+from modules.m04_core.rotation import rotated
 from .data import load, records, write, save, read, CONFIG, OUT, ST, sha
 
 
@@ -68,8 +68,27 @@ def one(r):
         parameters=json.dumps(p, sort_keys=True),
         alpha=p["alpha"],
         noise_type=o["noise_type"],
-        noise_estimate=noise["sigma"],
-        residual_noise=noise["after_sigma"],
+        filter_policy=o["filter_policy"],
+        diagnostic_noise_type=o["diagnostic_noise_type"],
+        noise_estimate=noise["flat_sigma"],
+        dct_global=noise["sigma"],
+        rgb_output=r.folder + "/04_rgb.png",
+        gray_output=r.folder + "/04_spatial_clean.npy",
+        cross_module_conflict=o["cross_module_conflict"],
+        prior_conflict=o["prior_conflict"],
+        review_reasons="|".join(o["review_reasons"]),
+        inspect_before_m5=o["review_required"],
+        texture_uncertainty=o["texture_uncertainty"],
+        texture_ratio=o["texture_preservation"]["texture_ratio"],
+        delta_ab=o["color_preservation"]["delta_ab"],
+        delta_e=o["color_preservation"]["delta_e"],
+        new_flags="|".join(o["new_quality_flags"]),
+        resolved_flags="|".join(o["cross_module_consistency"]["resolved"]),
+        safety_status=o["status"],
+        n_candidates=len(o["candidate_evaluations"]),
+        m5_decision="review" if o["review_required"] else "insufficient_evidence",
+        **o["structure_preservation"],
+        residual_noise=noise["after_flat_sigma"],
         impulse_rate=noise["extreme"],
         periodic_noise=None,
         m1_before=any(o["quality_before"]["policy_flags"].values()),
@@ -125,8 +144,9 @@ def drawings(h):
         y = np.load(folder / "04_spatial_clean.npy", allow_pickle=False)
         boxes = read(folder / "04_metrics.json")["template_matches"]
         scale = boxes[0]["scale"] if boxes else 1.0
-        ref = cv2.resize(t, None, fx=scale, fy=scale)
-        s = similarity(y, ref)
+        ref, mask = rotated(t, boxes[0]["rotation"] if boxes else 0, scale)
+        s = cv2.matchTemplate(y, ref, cv2.TM_CCORR_NORMED, mask=mask.astype("uint8"))
+        s[~np.isfinite(s)] = 0
         np.save(folder / "cosine.npy", s, allow_pickle=False)
         heat = cv2.applyColorMap(np.uint8(np.clip(s, 0, 1) * 255), cv2.COLORMAP_VIRIDIS)
         canvas = cv2.imread(str(folder / "04_rgb.png"))
@@ -141,6 +161,8 @@ def drawings(h):
 def run():
     cv2.setNumThreads(1)
     assert read(CONFIG) == read(ST / "locked.json")
+    if (OUT / "processing").exists():
+        raise FileExistsError("Cần lưu lô cũ trước khi chạy lại")
     cfg = locked()
     template()
     df = records()
@@ -174,6 +196,50 @@ def run():
         OUT / "failure_cases.csv",
         hand[hand.processing_uncertainty | hand.review_required | hand.rejections.ne("")],
     )
+    write(OUT / "cross_module_conflicts.csv", hand[hand.cross_module_conflict])
+    write(
+        OUT / "safety_gate_results.csv",
+        hand[
+            [
+                "image_id",
+                "safety_status",
+                "n_candidates",
+                "new_flags",
+                "resolved_flags",
+                "rejections",
+                "review_reasons",
+            ]
+        ],
+    )
+    write(
+        OUT / "edge_preservation.csv",
+        hand[
+            [
+                "image_id",
+                "edge_ratio",
+                "continuity",
+                "orientation",
+                "new_edges",
+                "lost",
+                "displacement",
+                "weak_retained",
+                "strong_retained",
+            ]
+        ],
+    )
+    write(
+        OUT / "texture_preservation.csv",
+        edge[
+            [
+                "image_id",
+                "texture_ratio",
+                "candidate_texture",
+                "flat_before",
+                "flat_after",
+                "dark_change",
+            ]
+        ],
+    )
     save(OUT / "parameters.json", read(CONFIG))
     sec = perf_counter() - start
     mem = psutil.Process().memory_info()
@@ -190,6 +256,7 @@ def run():
         review=int(hand.review_required.sum()),
         matches=int(loc.status.eq("match").sum()),
         p50=times.median(numeric_only=True).to_dict(),
+        p99=times.quantile(0.99, numeric_only=True).to_dict(),
         p95=times.quantile(0.95, numeric_only=True).to_dict(),
         config=digest(cfg),
     )

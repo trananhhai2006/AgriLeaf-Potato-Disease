@@ -9,8 +9,9 @@ from . import m01_quality as m
 from .m04_core.config import locked, checked, digest, template, TEMPLATE
 from .m04_core.noise_analysis import analyze, classify
 from .m04_core.evaluation import colors, structure
-from .m04_core.policy import choose
-from .m04_core.template_matching import match
+from .m04_core.safety import guarded, compare
+from .m04_core.evidence import detect, evidence
+from .m04_core.rotation import locate
 
 __all__ = ["process_spatial"]
 
@@ -63,39 +64,79 @@ def process_spatial(
     )
     info = analyze(m.rgb_to_gray(x))
     d = info[0]
+    ev = evidence(x, info)
+    diagnosis = detect(ev[0], cfg["evidence"])
     kind = classify(d, cfg["thresholds"])
+    prior = r["image_id"] in cfg["review_ids"]
     noise_ms = (perf_counter() - start) * 1000
     level = "research" if mode == "research" or kind != "uncertain" else "adaptive"
     before = m.assess_quality(x, a, level, mask_trusted=trusted)
     flags = before["policy_flags"]
-    block = inherited or not trusted or bool(flags["blur"])
-    out, sel, residual, trials, filter_ms, measure_ms = choose(x, a, b, info, cfg, block)
+    block = inherited or prior or not trusted or bool(flags["blur"])
+    out, sel, residual, after, metric, trials, filter_ms, measure_ms = guarded(
+        x, a, b, info, cfg, before, block
+    )
     unchanged = sel["name"] == "identity"
-    after = before if unchanged else m.assess_quality(out, a, level, mask_trusted=trusted)
+    final = compare(before, after)
+    conflicts = [t["consistency"] for t in trials if t["consistency"] and t["consistency"]["new"]]
     quality_ms = 1000 * (perf_counter() - start) - noise_ms - filter_ms - measure_ms
     y = m.rgb_to_gray(out)
     if unchanged:
         metric = dict(**colors(x, out, a, b), **structure(x, out, a, b, np.zeros_like(a)))
-    else:
-        metric = trials[-1]["metrics"]
     t = perf_counter()
-    opts = cfg["matching"]
-    loc = (
-        match(
+    from .m04_core.template_matching import match
+
+    diagnostic = None
+    if trusted and TEMPLATE.is_file():
+        opt = cfg["matching"]
+        loc = match(
             y,
             template(),
             a,
-            threshold=opts["threshold"],
-            min_cos=opts["min_cos"],
-            scales=opts["scales"],
+            scales=opt["scales"],
+            threshold=opt["threshold"],
+            min_cos=opt["min_cos"],
         )
-        if trusted and TEMPLATE.is_file()
-        else dict(matches=[], status="no_match", peak_cosine=None, peak_zncc=None)
-    )
+        loc["reason"] = None if loc["matches"] else "Chưa đạt điều kiện khớp đa tỷ lệ"
+        for box in loc["matches"]:
+            box["rotation"] = 0
+        if mode == "research":
+            diagnostic = loc
+            loc = locate(y, template(), a, cfg["pose"])
+    else:
+        loc = dict(
+            matches=[],
+            status="no_match",
+            peak_cosine=None,
+            peak_zncc=None,
+            reason="Thiếu mẫu hoặc mặt nạ tin cậy",
+        )
     match_ms = 1000 * (perf_counter() - t)
     uncertain = bool(trials and unchanged)
     review = bool(
-        not trusted or flags["blur"] or uncertain or (not unchanged and after["review_required"])
+        prior
+        or not trusted
+        or flags["blur"]
+        or uncertain
+        or (not unchanged and after["review_required"])
+    )
+    reasons = [
+        name
+        for name, test in [
+            ("upstream", inherited),
+            ("prior_conflict", prior),
+            ("mask", not trusted),
+            ("blur", flags["blur"]),
+            ("no_safe_candidate", uncertain),
+            ("new_m1_flags", bool(conflicts)),
+            ("m1_review", not unchanged and after["review_required"]),
+        ]
+        if test
+    ]
+    status = (
+        "review_required"
+        if inherited or review
+        else "accepted" if not unchanged else "uncertain" if kind == "uncertain" else "identity"
     )
     advice = []
     if not TEMPLATE.is_file():
@@ -109,6 +150,45 @@ def process_spatial(
     advice.append("Chỉ khảo sát nhiễu tuần hoàn ở M5 nếu có bằng chứng lặp có hướng")
     return dict(
         module="M4",
+        filter_policy="guarded",
+        diagnostic_noise_type=diagnosis,
+        noise_evidence=ev[0],
+        noise_estimation_method="flat_dct_mad",
+        prior_conflict=prior,
+        review_reasons=reasons,
+        status=status,
+        cross_module_consistency=final,
+        new_quality_flags=final["new"],
+        cross_module_conflict=bool(conflicts or prior),
+        candidate_conflicts=conflicts,
+        texture_uncertainty=any(
+            set(t["reasons"]) & {"texture_ratio", "candidate_texture", "fine_structure"}
+            for t in trials
+        ),
+        safety_gate_results=dict(
+            valid_input=True,
+            evidence=kind != "uncertain",
+            blocked=block,
+            outcomes=["rejected" if t["reasons"] else "accepted" for t in trials],
+            final="identity" if unchanged else "accepted",
+        ),
+        structure_preservation={
+            k: metric.get(k)
+            for k in (
+                "continuity",
+                "strong_retained",
+                "weak_retained",
+                "new_edges",
+                "orientation",
+                "displacement",
+                "lost",
+            )
+        },
+        template_rotation=loc["matches"][0]["rotation"] if loc["matches"] else None,
+        template_scale=loc["matches"][0]["scale"] if loc["matches"] else None,
+        template_confidence_evidence=loc,
+        template_rejection_reason=loc["reason"],
+        template_baseline=diagnostic,
         version=cfg["version"],
         config_sha256=digest(cfg),
         mode=mode,
@@ -122,7 +202,7 @@ def process_spatial(
         noise_type=kind,
         noise_estimate=d,
         residual_noise=residual,
-        noise_uncertainty=kind in ("uncertain", "random") or uncertain,
+        noise_uncertainty=kind != diagnosis or kind in ("uncertain", "random") or uncertain,
         candidate_evaluations=trials,
         rejection_reasons=sorted({k for row in trials for k in row["reasons"]}),
         decision=(
@@ -142,7 +222,7 @@ def process_spatial(
         review_required=inherited or review,
         processing_uncertainty=uncertain,
         upstream_uncertainty=bool(r.get("processing_uncertainty")),
-        template_uncertainty=not trusted or loc["status"] == "no_match" or inherited,
+        template_uncertainty=not trusted or loc["status"] != "match" or inherited,
         template_status=loc["status"],
         template_matches=loc["matches"],
         template_similarity=loc["peak_cosine"],

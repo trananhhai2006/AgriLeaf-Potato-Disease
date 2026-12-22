@@ -1,5 +1,27 @@
 # Định vị bằng Cosine
 
+## Nghiên cứu xoay và tỷ lệ ngày 22/12/2026
+
+Giữ mẫu 24×24 cùng SHA-256. Xoay dương ngược chiều kim đồng hồ quanh tâm giữa các điểm, trong cửa sổ đã đổi tỷ lệ. Mười góc 0, 15, 30, 45, 60, 75, 90, 135, 180, 270 độ, sáu tỷ lệ 0,5 / 0,75 / 1 / 1,25 / 1,5 / 2. Xoay đồng thời mặt nạ toàn 1, chỉ giữ vị trí có trọng số nội suy hợp lệ. Bản sao tìm kiếm thay điểm sát 0/255 lệch trung vị quá 95. Điểm thô tương quan đã trừ trung bình trên ảnh thu nhỏ một nửa, tinh chỉnh theo bước một điểm trên tối đa 12 đề xuất. So đồng thời Cosine ≥0,8 và ZNCC ≥0,778087 sau khi bỏ đệm. Hai vị trí sau loại trùng cách nhau dưới 0,03 điểm ZNCC dẫn đến chưa chắc chắn.
+
+Trên 30 nền xác thực, sửa xung giúp tăng 717 lên 720 định vị đúng trong 720 cảnh khi dùng biên chênh lệch. Trên 30 nền giữ riêng khác, mỗi nền có 24 cảnh cài mẫu và 4 đối chứng. Nội suy bậc ba khi cài, tuyến tính khi tìm. Hộp chuẩn là cửa sổ vuông đã cài mẫu, IoU đo giao trên hợp cửa sổ này. Không đo diện tích đa giác đã xoay.
+
+| Phương án | Đúng trong 720 cảnh, IoU ≥ 0,5 |
+|---|---:|
+| Cosine một tỷ lệ | 368 |
+| Cosine đa tỷ lệ | 400 |
+| Cosine đa góc | 609 |
+| Cosine kết hợp | 714 |
+| Đa tỷ lệ V1 có chặn khớp sai | 356 |
+| Xoay, hai điểm đo, biên chênh, chưa sửa xung | 713 |
+| Nghiên cứu đầy đủ | 720 |
+
+Đúng 30/30 ca thuần xoay 90°. Sai số tâm, góc, tỷ lệ và góc trái trên bằng 0, IoU trung bình 1 trên lưới đã biết. Không suy rộng sang góc, tỷ lệ ngoài lưới hay mẫu tự nhiên. Trên 30 nền không chèn có 4 nhận nhầm, trên 30 nền lặp và 30 nền hằng mỗi nhóm có 0, tổng 4/90. Cả 30 cảnh hai mẫu bằng nhau đều không được tự chấp nhận. Các phép đo xem nền không cài là âm theo thiết kế, không có nhãn người xác nhận.
+
+Thử năm mẫu có phương sai lớn trong lá trên năm nguồn hiệu chuẩn, ghi tọa độ, SHA và nguồn tại `study/bank.csv`. Trên mười cảnh xác thực có cài, năm mẫu đúng 10/10, một mẫu đúng 2/10 vì chỉ đại diện một trong năm mẫu. Trên mười nền âm, báo nhầm tăng từ 2 lên 9. Loại ngân hàng khỏi API. Trên 2.152 ảnh thật, nhánh xoay cho 434 khớp, 141 không chắc và 1.577 không khớp. Mặc định giữ đa tỷ lệ V1, chỉ khớp chính ảnh nguồn. Không chỉnh ngưỡng sau đánh giá.
+
+## Nền tảng và đối chứng V1
+
 ## Chọn mẫu
 
 Duyệt 12 mã đầu sau sắp xếp trong tập hiệu chuẩn. Cửa sổ 24×24 cách nhau 6 điểm, thuộc lá trên 99,9%, tỷ lệ ứng viên lớn hơn 10% và nhỏ hơn 80%. Chọn phương sai xám lớn nhất để có cả cấu trúc và nền cục bộ. Nguồn `0ef10669364d0cca` ở (150,192), phương sai 4.348,028. Trích từ `03_norm_local.npy`, lưu `data/template.png`. Mẫu chưa được chuyên gia gán nhãn.

@@ -1,6 +1,6 @@
 {
   "parameters": {
-    "version": "1.0",
+    "version": "2.0",
     "seed": 45604,
     "m3_hash": "d8e11522c08ddabbdbb983040b9a2f437240b44736c30bd62f54e2b02a933bd8",
     "thresholds": {
@@ -55,7 +55,73 @@
       "dark_change": 0
     },
     "family": "bilateral",
-    "alpha": 1.0
+    "alpha": 1.0,
+    "study_seed": 45642,
+    "evidence": {
+      "extreme": 0.0003,
+      "isolated": 0.0005,
+      "floor": 1.004468846321106,
+      "fraction": 0.35,
+      "mixed": 0.006,
+      "mix_floor": 5.0
+    },
+    "plans": {
+      "light": {
+        "name": "guided",
+        "alpha": 1.0
+      },
+      "strong": {
+        "name": "bilateral",
+        "alpha": 1.0
+      }
+    },
+    "pose": {
+      "threshold": 0.7780868005752564,
+      "min_cos": 0.8,
+      "scales": [
+        0.5,
+        0.75,
+        1.0,
+        1.25,
+        1.5,
+        2.0
+      ],
+      "calibration_max": 0.7580868005752563,
+      "validation": {
+        "0.7": 0.8545454545454545,
+        "0.7780868005752564": 0.9509090909090909,
+        "0.8": 0.9436363636363636,
+        "0.9": 0.8181818181818181
+      },
+      "angles": [
+        0,
+        90,
+        180,
+        270,
+        15,
+        30,
+        45,
+        60,
+        75,
+        135
+      ],
+      "step": 2,
+      "refine": 12,
+      "margin": 0.03,
+      "repair": true
+    },
+    "review_ids": [
+      "bb8afc21170d60d4",
+      "cb183430d7d4a9dc"
+    ],
+    "safety": {
+      "edge": 0.74,
+      "texture": 0.72,
+      "light_texture": 0.9,
+      "max_delta_e": 12.0,
+      "max_saturation": 14.0,
+      "min_gain": 0.035
+    }
   },
-  "sha256": "1d2b90d2ddd530d6e7fff17018cc7a8c518b3f4b6634dba0a3e3405e5c916db4"
+  "sha256": "6f84cb5f09fa2ea9f5d7b58c6450272f4a151b470ff6fb8a5c3998f042ae8573"
 }

@@ -1,5 +1,9 @@
 # Lọc trong miền không gian
 
+## Cách đọc kết quả 2.0
+
+Với hai tín hiệu cùng mặt nạ, đo sai số phục hồi so với ảnh trước suy giảm và đo thay đổi màu so với ảnh đã suy giảm. Không trộn hai mốc. Khoảng cách lý tưởng tính riêng từng ảnh bằng PSNR lớn nhất trong tập ứng viên trừ PSNR của phương pháp. Báo cáo theo nguồn vì các mức nhiễu chung ảnh không độc lập. [Bảng thực nghiệm](EXPERIMENTS.md) và [điều kiện phủ quyết](SAFETY_POLICY.md) giải thích vì sao giữ nguyên có thể là quyết định phù hợp dù còn khoảng cách.
+
 Xét ảnh xám $I$ và ma trận trọng số $W$ có tâm ở giữa. Với độ lệch nguyên $d$, tương quan cho $\sum_d W_d I(p+d)$, tích chập cho $\sum_d W_d I(p-d)$. OpenCV `filter2D` thực hiện tương quan. Lật ma trận trên cả hai trục để tích chập. Khi $W_d=W_{-d}$, hai kết quả bằng nhau.
 
 ## Kiểm tra bằng tay

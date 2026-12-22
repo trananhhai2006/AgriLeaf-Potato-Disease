@@ -1,5 +1,9 @@
 # Bộ điều phối lọc không gian M4
 
+## Quyết định 2.0
+
+Bộ chọn dưới đây giữ ngưỡng V1. Bản phát hành bổ sung [quyền phủ quyết](SAFETY_POLICY.md) và [kiểm tra kết cấu](TEXTURE_PRESERVATION.md). Tín hiệu DCT vùng phẳng là phép đo bổ sung, không tự ra lệnh lọc. Đối chứng dẫn hướng nhẹ và song phương mạnh trong `safety.route` không được gọi trong API. Phần định vị xoay chỉ hoạt động khi chọn `research`. Các mô tả và số liệu bên dưới giải thích nền tảng V1.
+
 Một điểm vào `process_spatial`. Ảnh RGB 8 bit và hai mặt nạ bool cùng kích thước đi cùng báo cáo M3 đã khóa. M1 đánh giá ảnh đang xét. Nếu có tín hiệu nhiễu, gọi chế độ nghiên cứu. Khóa xử lý nếu có hậu kiểm, mặt nạ không tin cậy hoặc M1 báo mờ. Khi thiếu bằng chứng, sao chép nguyên ảnh và dùng lại kết quả chất lượng. Tối đa hai ứng viên, dừng khi ứng viên đầu tiên đạt mọi kiểm tra.
 
 ## Nhánh xử lý
