@@ -14,4 +14,7 @@
 - [x] **M4 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_04_ACCEPTANCE.md) ghi 287 kiểm thử đạt, 21 ô mã chạy từ nhân mới, 2.152 bộ kết quả đã đọc lại và 2.152 dòng bàn giao.
 - [x] **M4 · Mục tiêu nghiên cứu đạt một phần (PARTIAL)**. [Kết quả](docs/m04/EXPERIMENTS.md) trên 750 suy giảm giữ riêng cho 56 ca xấu ở nhánh thử nghiệm và 7 ở V1. Bộ chọn dự phòng có 4 ca xấu khi chạy lại. Khớp xoay đúng 720/720 cảnh cài, báo nhầm 4/30 nền tự nhiên.
 - [ ] **M4 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [518 ca kế thừa và hai ca mâu thuẫn lịch sử](docs/m04/LIMITATIONS.md).
-- [ ] **M5–M7** chưa triển khai. Đã có [hợp đồng dữ liệu cho M5](docs/m04/INTEGRATION_GUIDE.md).
+- [x] **M5 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_05_ACCEPTANCE.md) ghi 335 kiểm thử, 14 ô mã từ nhân mới, 8.608 tệp đọc lại và 2.152 mã duy nhất bàn giao M6.
+- [x] **M5 · Nghiên cứu đạt một phần (PARTIAL)**. [Đánh giá giữ riêng](docs/m05/EXPERIMENTS.md) đạt F1 0,9582. Khoảng cách đến phương án lý tưởng là 4,243 dB, vượt mục tiêu 0,5 dB.
+- [ ] **M5 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. Giữ đủ [520 trường hợp](docs/m05/LIMITATIONS.md), gồm một ca nghi nhiễu tuần hoàn.
+- [ ] **M6–M7** chưa triển khai. Đã có [hợp đồng dữ liệu cho M6](docs/m05/INTEGRATION_GUIDE.md).

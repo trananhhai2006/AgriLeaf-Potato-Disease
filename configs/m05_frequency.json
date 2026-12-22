@@ -1,0 +1,39 @@
+{
+  "parameters": {
+    "version": "1.0",
+    "seed": 45605,
+    "m4": "6f84cb5f09fa2ea9f5d7b58c6450272f4a151b470ff6fb8a5c3998f042ae8573",
+    "detector": {
+      "z": 3.0,
+      "phase": 0.9,
+      "coverage": 0.45,
+      "amplitude": 1.5,
+      "max_pairs": 3
+    },
+    "notch": {
+      "family": "gaussian",
+      "width": 2.5,
+      "order": 2,
+      "alpha": 1.0
+    },
+    "limits": {
+      "edge": 0.63,
+      "texture": 0.58,
+      "delta_ab": 2.5,
+      "delta_e": 8.0,
+      "clip_gain": 0.004,
+      "hue": 4.0,
+      "saturation": 17.0,
+      "halo": 8.0,
+      "border": 9.0,
+      "overshoot": 28.0,
+      "undershoot": 28.0,
+      "attenuation": 0.3,
+      "outside_error": 0.04
+    },
+    "source_hash": "2bb8e13bd8f2297b415cc07159e3b8397b5d0bb2bed197fc83fe86c61edd9897",
+    "fallback": 0.5,
+    "policy": "paired_notch"
+  },
+  "sha256": "de281156f8bf202af6a70cc7e557b619cdf309dad3451a6fb5bb3ca856f6c855"
+}

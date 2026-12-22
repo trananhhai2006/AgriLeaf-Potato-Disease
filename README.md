@@ -4,7 +4,7 @@
 
 Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và khoanh vùng nghi tổn thương trên lá khoai tây. Mặt nạ và cảnh báo là tín hiệu hỗ trợ quan sát. Việc xác nhận chất lượng ảnh thật và chẩn đoán bệnh cần bằng chứng độc lập.
 
-[Tiến độ](CHECKLIST.md) · [Nghiệm thu M1](docs/MODULE_01_ACCEPTANCE.md) · [Nghiệm thu M2](docs/MODULE_02_ACCEPTANCE.md) · [Nghiệm thu M3](docs/MODULE_03_ACCEPTANCE.md) · [Nghiệm thu M4](docs/MODULE_04_ACCEPTANCE.md) · [Tích hợp](docs/m04/INTEGRATION_GUIDE.md)
+[Tiến độ](CHECKLIST.md) · [Nghiệm thu M1](docs/MODULE_01_ACCEPTANCE.md) · [Nghiệm thu M2](docs/MODULE_02_ACCEPTANCE.md) · [Nghiệm thu M3](docs/MODULE_03_ACCEPTANCE.md) · [Nghiệm thu M4](docs/MODULE_04_ACCEPTANCE.md) · [Nghiệm thu M5](docs/MODULE_05_ACCEPTANCE.md) · [Bàn giao M6](docs/m05/INTEGRATION_GUIDE.md)
 
 ## Các mô-đun
 
@@ -14,7 +14,7 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 | M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
 | M3 | Histogram Processing – Xử lý biểu đồ mức xám | Thuật toán 2.0 đã nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
 | M4 | Spatial Filtering & Template Matching – Lọc không gian và định vị mẫu | Nghiệm thu kỹ thuật 2.0, chờ rà soát ảnh thật |
-| M5 | Frequency Filtering – Lọc miền tần số | Chưa triển khai |
+| M5 | Adaptive Frequency Domain Processing – Lọc thích ứng miền tần số | Đạt kỹ thuật, nghiên cứu đạt một phần, chờ rà soát ảnh thật |
 | M6 | Edge & Sharpening – Dò biên và làm nét | Chưa triển khai |
 | M7 | Compression – Nén ảnh | Chưa triển khai |
 
@@ -81,6 +81,16 @@ print(spatial["selected_filter"], spatial["template_matches"], spatial["review_r
 
 M4 2.0 giữ nguyên cả 2.152 ảnh và chuyển 520 hồ sơ cần xem xét sang M5. Không phát sinh cờ M1 mới. Bộ lọc thử nghiệm làm tăng sai số ở 56/750 biến thể giữ riêng, nên bản phát hành dùng bộ chọn cũ có kiểm tra an toàn. Khớp xoay chỉ dùng trong chế độ nghiên cứu do nhận nhầm 4/30 nền không cài mẫu. Xem [đối chứng](docs/m04/EXPERIMENTS.md), [giới hạn](docs/m04/LIMITATIONS.md) và [hợp đồng M5](docs/m04/INTEGRATION_GUIDE.md).
 
+## Sử dụng M5
+
+```python
+from modules.m05_frequency import process_frequency
+
+m05 = process_frequency(spatial["rgb"], out["leaf_mask"], out["lesion_mask"], spatial, mode="adaptive")
+```
+
+M5 đo phổ, kiểm tra cặp đỉnh và chỉ chặn nhiễu tuần hoàn khi có đủ bằng chứng. Trên 560 ca giữ riêng có cài sóng, PSNR trung bình tăng 6,50 dB, còn cách giới hạn chọn lý tưởng 4,24 dB. M5 giữ nguyên 2.152 ảnh thật và chuyển 520 ca chờ rà soát sang M6. Xem [thực nghiệm](docs/m05/EXPERIMENTS.md), [ca thất bại](docs/m05/LIMITATIONS.md) và [cách đọc kết quả](docs/m05/INTEGRATION_GUIDE.md).
+
 ## Thực hành và kết quả
 
 1. [Khảo sát dữ liệu](notebooks/00_dataset_overview.ipynb) giới thiệu tập ảnh và các nhóm.
@@ -88,6 +98,7 @@ M4 2.0 giữ nguyên cả 2.152 ảnh và chuyển 520 hồ sơ cần xem xét s
 3. [Hiệu chỉnh quang học và vùng quan tâm](notebooks/02_point_piecewise.ipynb) đọc đầu vào tương thích. Các lệnh chạy lại M2 chỉ dành cho cây kết quả mới. Xem [hồ sơ M2](docs/MODULE_02_ACCEPTANCE.md).
 4. [Xử lý biểu đồ và chuẩn hóa thích ứng](notebooks/03_histogram.ipynb) trình bày ví dụ tính tay, khớp ảnh tham chiếu, xử lý cục bộ, điều chỉnh tương tác và đối chứng.
 5. [Lọc không gian và định vị](notebooks/04_spatial_filter.ipynb) minh họa tích chập, lọc tách, nhận diện nhiễu, định vị Cosine và thử tham số trực tiếp.
+6. [Lọc miền tần số](notebooks/05_frequency.ipynb) minh họa Fourier, sáu bộ lọc, dao động viền, chặn cặp đỉnh và kiểm tra an toàn.
 
 M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật và 116 mặt nạ cần kiểm tra. F1 mờ trên 2.112 biến thể đơn cũ đạt 0,9721. Độ nhạy nhiễu Gaussian ở chế độ thích ứng là 68,06% trên biến thể đơn mới. Độ nhạy chiếu sáng không đều đạt 58,19% trên toàn họ mới. Xem [giới hạn](docs/m01/LIMITATIONS.md) và [hướng dẫn chấm mù](docs/m01/ANNOTATION_GUIDELINE.md) trước khi diễn giải.
 
@@ -100,13 +111,15 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |
 | `modules/m03_histogram.py`, `modules/m03_core/` | API M3, biểu đồ, ánh xạ và điều phối theo rủi ro |
 | `modules/m04_spatial_filter.py`, `modules/m04_core/` | API M4, lọc không gian, điều phối và định vị mẫu |
+| `modules/m05_frequency.py`, `modules/m05_core/` | API M5, biến đổi Fourier, phổ, hàm truyền và chính sách an toàn |
+| `experiments/m05/`, `docs/m05/` | [Tái lập](docs/m05/EXPERIMENTS.md), [hiệu năng](docs/m05/PERFORMANCE.md) và [100 câu vấn đáp](docs/m05/VAN_DAP.md) |
 | `experiments/m04/`, `docs/m04/` | [Thực nghiệm](docs/m04/EXPERIMENTS.md), [hiệu năng](docs/m04/PERFORMANCE.md) và [132 câu vấn đáp](docs/m04/VAN_DAP.md) |
 | `experiments/m03/`, `docs/m03/` | [Tham chiếu](docs/m03/REFERENCE_SELECTION.md), [hạn chế](docs/m03/LIMITATIONS.md) và [110 câu vấn đáp](docs/m03/VAN_DAP.md) |
 | `experiments/m02/`, `docs/m02/` | [Tái lập](docs/m02/EXPERIMENTS.md), [hạn chế](docs/m02/LIMITATIONS.md) và [66 câu vấn đáp](docs/m02/VAN_DAP.md) |
 | `experiments/m01/` | Chạy lô, đối chứng, đo hiệu năng và rà soát mù |
 | `tests/` | Kiểm thử và xác minh độc lập |
 | `docs/m01/` | [Lý thuyết](docs/m01/THEORY.md), [thuật toán](docs/m01/ALGORITHMS.md), [hiệu năng](docs/m01/PERFORMANCE.md) và [vấn đáp](docs/m01/VAN_DAP.md) |
-| `outputs/m01/`, `outputs/m02/`, `outputs/m03/`, `outputs/m04/`, `outputs/research/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
+| `outputs/m01/`, `outputs/m02/`, `outputs/m03/`, `outputs/m04/`, `outputs/m05/`, `outputs/research/` | Đầu ra và đối chứng cục bộ, loại khỏi Git |
 
 ## Phân công nhóm
 
