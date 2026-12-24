@@ -58,3 +58,27 @@ Tổng 392,003 giây, 5,49 ảnh/giây, API P50/P95/P99 là 84,52/159,88/230,68 
 | CSV bàn giao | `5cb10693edb7f0d4d9a3e4e8105cf697037f2a382e458095028439cc9b3cee0d` |
 
 [API và hợp đồng M6](m05/INTEGRATION_GUIDE.md) · [100 câu vấn đáp](m05/VAN_DAP.md). `outputs/m05/verification.json` tổng hợp bằng chứng cục bộ. Không đưa ảnh, đầu ra hoặc bản sao lưu vào Git.
+
+## Rà soát trực quan ảnh thật
+
+Lần chạy trên ZIP có 2.152 ảnh, tạo hàng đợi 1.019 ảnh: 520 ca
+`review_required` và 593 ca `spectral_uncertainty` (94 ca thuộc cả hai nhóm).
+Máy phát hiện một ca có tín hiệu chu kỳ nhưng không áp bộ lọc cho ảnh nào.
+Đây là cờ để ưu tiên xem, không phải kết luận của người đánh giá; trạng thái
+ảnh thật vẫn **PENDING HUMAN REVIEW**.
+
+Tạo hàng đợi rà soát từ ZIP PlantVillage cục bộ, không giải nén hoặc ghi vào
+ảnh nguồn:
+
+```powershell
+python -m experiments.m05.real_review
+```
+
+Mặc định công cụ đọc `..\archive.zip` và tạo
+`outputs/research/m05/real_review/review_gallery.html`,
+`review_queue.csv` cùng ảnh đối chiếu M4/M5, phổ và mặt nạ. Mở HTML trong
+trình duyệt, xem các trường hợp `review_required` và `spectral_uncertainty`,
+ghi kết quả/ghi chú rồi tải CSV để giữ lại quyết định. Nhãn lớp trong ảnh chỉ
+là nhãn PlantVillage; đây không phải chẩn đoán. Hàng đợi và ảnh là đầu ra cục
+bộ bị Git ignore. Trạng thái chỉ được đổi sau khi người đánh giá thực sự xem
+xét và bàn giao CSV; việc sinh gallery không tự hoàn thành kiểm chứng ảnh thật.

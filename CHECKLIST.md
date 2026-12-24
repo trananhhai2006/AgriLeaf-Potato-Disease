@@ -16,7 +16,7 @@
 - [ ] **M4 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. [518 ca kế thừa và hai ca mâu thuẫn lịch sử](docs/m04/LIMITATIONS.md).
 - [x] **M5 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_05_ACCEPTANCE.md) ghi 335 kiểm thử, 14 ô mã từ nhân mới, 8.608 tệp đọc lại và 2.152 mã duy nhất bàn giao M6.
 - [x] **M5 · Nghiên cứu đạt một phần (PARTIAL)**. [Đánh giá giữ riêng](docs/m05/EXPERIMENTS.md) đạt F1 0,9582. Khoảng cách đến phương án lý tưởng là 4,243 dB, vượt mục tiêu 0,5 dB.
-- [ ] **M5 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. Giữ đủ [520 trường hợp](docs/m05/LIMITATIONS.md), gồm một ca nghi nhiễu tuần hoàn.
+- [ ] **M5 · Kiểm chứng thực tế chờ người đánh giá (PENDING HUMAN REVIEW)**. Giữ đủ [520 trường hợp](docs/m05/LIMITATIONS.md); dùng [gallery cục bộ](docs/MODULE_05_ACCEPTANCE.md#rà-soát-trực-quan-ảnh-thật) để rà soát ảnh và xuất phiếu.
 - [x] **M6 · Dò biên và làm nét** đã có API, bảo toàn cờ rà soát M5 và kiểm thử tổng hợp. [Nghiệm thu kỹ thuật](docs/MODULE_06_ACCEPTANCE.md).
 - [x] **M7 · Nén PNG không mất dữ liệu** xác minh vòng giải mã khớp từng pixel. [Nghiệm thu kỹ thuật](docs/MODULE_07_ACCEPTANCE.md).
 - [ ] **M6–M7 · Rà soát thực tế** cần xem trực quan ảnh đầu ra và xác nhận trước khi làm nét ảnh thật; không có nhãn biên độc lập.
