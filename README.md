@@ -15,8 +15,8 @@ Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và
 | M3 | Histogram Processing – Xử lý biểu đồ mức xám | Thuật toán 2.0 đã nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
 | M4 | Spatial Filtering & Template Matching – Lọc không gian và định vị mẫu | Nghiệm thu kỹ thuật 2.0, chờ rà soát ảnh thật |
 | M5 | Adaptive Frequency Domain Processing – Lọc thích ứng miền tần số | Đạt kỹ thuật, nghiên cứu đạt một phần, chờ rà soát ảnh thật |
-| M6 | Edge & Sharpening – Dò biên và làm nét | API đã triển khai; xem xét trực quan trước khi làm nét ảnh thật |
-| M7 | Compression – Nén ảnh | PNG không mất dữ liệu, xác minh khớp từng pixel |
+| M6 | Edge & Sharpening – Dò biên và làm nét | Đối chiếu NumPy/OpenCV trên mẫu 36 ảnh; chưa có nhãn biên độc lập |
+| M7 | Compression – Nén ảnh | PNG khớp pixel; đã đo tỷ số trên mẫu 36 ảnh |
 
 ## Sử dụng M1
 
@@ -106,8 +106,15 @@ assert m7["round_trip_exact"]
 ```
 
 M7 trả bytes PNG và ảnh RGB đã giải mã để xác minh chính xác từng pixel; API
-không tự ghi ảnh ra đĩa. Xem [nghiệm thu M6](docs/MODULE_06_ACCEPTANCE.md) và
-[nghiệm thu M7](docs/MODULE_07_ACCEPTANCE.md).
+không tự ghi ảnh ra đĩa. Để chạy mẫu phân tầng 36 ảnh và ghi CSV/summary cục
+bộ, dùng `python -m experiments.m06_m07.benchmark`; bước M2–M5 chỉ chuẩn bị
+hợp đồng đầu vào, benchmark đo M6–M7 chứ không chạy toàn bộ M1–M7.
+Chạy kiểm thử bằng `python -m pytest -q tests/test_m06_m07.py tests/test_m06_m07_reference.py`
+và thực thi notebook bằng `python tests/run_m06_m07_notebooks.py`.
+Xem [nghiệm thu M6](docs/MODULE_06_ACCEPTANCE.md),
+[nghiệm thu M7](docs/MODULE_07_ACCEPTANCE.md),
+[notebook M6](notebooks/06_edges.ipynb), [notebook M7](notebooks/07_compression.ipynb)
+và [vấn đáp M6–M7](docs/m06_m07/VAN_DAP.md).
 
 ## Thực hành và kết quả
 
@@ -117,8 +124,8 @@ không tự ghi ảnh ra đĩa. Xem [nghiệm thu M6](docs/MODULE_06_ACCEPTANCE.
 4. [Xử lý biểu đồ và chuẩn hóa thích ứng](notebooks/03_histogram.ipynb) trình bày ví dụ tính tay, khớp ảnh tham chiếu, xử lý cục bộ, điều chỉnh tương tác và đối chứng.
 5. [Lọc không gian và định vị](notebooks/04_spatial_filter.ipynb) minh họa tích chập, lọc tách, nhận diện nhiễu, định vị Cosine và thử tham số trực tiếp.
 6. [Lọc miền tần số](notebooks/05_frequency.ipynb) minh họa Fourier, sáu bộ lọc, dao động viền, chặn cặp đỉnh và kiểm tra an toàn.
-7. [Dò biên và làm nét](docs/MODULE_06_ACCEPTANCE.md) trình bày API M6 và cơ chế chặn theo rà soát.
-8. [Nén không mất dữ liệu](docs/MODULE_07_ACCEPTANCE.md) trình bày mã hóa PNG và xác minh vòng giải mã.
+7. [Dò biên và làm nét](notebooks/06_edges.ipynb) trình bày kernel NumPy, đối chiếu OpenCV và mẫu ảnh thật.
+8. [Nén không mất dữ liệu](notebooks/07_compression.ipynb) đo PNG/JPEG, minh họa RLE và xác minh từng pixel.
 
 M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật và 116 mặt nạ cần kiểm tra. F1 mờ trên 2.112 biến thể đơn cũ đạt 0,9721. Độ nhạy nhiễu Gaussian ở chế độ thích ứng là 68,06% trên biến thể đơn mới. Độ nhạy chiếu sáng không đều đạt 58,19% trên toàn họ mới. Xem [giới hạn](docs/m01/LIMITATIONS.md) và [hướng dẫn chấm mù](docs/m01/ANNOTATION_GUIDELINE.md) trước khi diễn giải.
 
@@ -153,7 +160,7 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 
 Mỗi thành viên viết kiểm thử và phần báo cáo cho module mình phụ trách. Khi tích hợp, thành viên 1 chuẩn bị bộ ảnh thử đủ ba nhóm, thành viên 2 ghép các bước xử lý, thành viên 3 đối chiếu kết quả cuối với đầu vào. Cả nhóm cùng chạy thử trên ảnh mới và chuẩn bị vấn đáp về cả 7 module.
 
-Theo [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view), nhóm tự viết các công thức cốt lõi bằng NumPy và kiểm chứng trên ma trận nhỏ trong giáo trình trước khi dùng hàm tối ưu của thư viện trên ảnh lớn.
+Theo [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view), các notebook M6–M7 có bản tham chiếu NumPy/RLE độc lập để kiểm chứng với OpenCV; API trên ảnh lớn dùng thư viện tối ưu.
 
 ## Dữ liệu PlantVillage
 

@@ -22,7 +22,24 @@ m6 = process_edges(
 )
 ```
 
-Kiểm tra: `python -m pytest -q tests/test_m06_m07.py`. Bộ kiểm thử bao gồm bốn
-bộ dò, bảo vệ vùng tổn thương, chặn theo cờ M5, đầu vào sai hợp đồng và ca
-làm nét không tạo thay đổi. Chưa có nhãn biên độc lập; bản đồ biên và quyết
-định làm nét cần được xem trực quan, không phải chẩn đoán bệnh.
+Kiểm tra API: `python -m pytest -q tests/test_m06_m07.py`; đối chiếu kernel
+NumPy: `python -m pytest -q tests/test_m06_m07_reference.py`. Bộ kiểm thử bao
+gồm bốn bộ dò, bảo vệ vùng tổn thương, chặn theo cờ M5, đầu vào sai hợp đồng
+và ca làm nét không tạo thay đổi. Chưa có nhãn biên độc lập; bản đồ biên và
+quyết định làm nét cần được xem trực quan, không phải chẩn đoán bệnh.
+
+## Đối chiếu độc lập và mẫu ảnh thật
+
+`experiments/m06_m07/reference.py` tự tính correlation 3×3, Sobel, Prewitt và
+Laplacian bằng NumPy, dùng đệm `reflect` khớp `BORDER_REFLECT_101`. Đây là bản
+tham chiếu để học và đối chiếu, không thay thế triển khai OpenCV tối ưu trong
+API. Trên 36 ảnh mẫu phân tầng, sai số tuyệt đối lớn nhất giữa từng thành phần
+NumPy và OpenCV bằng 0 ở cả năm đầu ra (Sobel x/y, Prewitt x/y, Laplacian).
+
+Lệnh `python -m experiments.m06_m07.benchmark` chạy 12 ảnh mỗi lớp, seed 607,
+qua M2–M5 để thỏa hợp đồng đầu vào rồi đo M6–M7. Làm nét bị tắt. Đây không phải
+chương trình chạy toàn bộ M1–M7. Kết quả mẫu, danh sách ảnh và ba bộ ảnh minh
+họa được ghi cục bộ tại `outputs/research/m06_m07/`. Không có ground truth
+đường biên chuyên gia nên không báo precision/recall hay độ chính xác phát
+hiện tổn thương. Xem [notebook M6](../notebooks/06_edges.ipynb) và
+[vấn đáp M6–M7](m06_m07/VAN_DAP.md).
