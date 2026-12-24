@@ -48,3 +48,11 @@ Mã đọc thuộc phần thực nghiệm. API sản xuất không nhập thư m
 **Thứ tự ưu tiên M6**. Giữ `review_required` và đọc `review_reasons` trước. Trong 520 ca hậu kiểm có 518 kế thừa M3 và hai bất đồng `cb183430d7d4a9dc`, `bb8afc21170d60d4`. Nếu có `periodic`, `spectral_uncertainty`, `ringing_risk`, `texture_risk`, cờ nhiễu, xung hay JPEG, đối chiếu vùng trước khi tăng cường. Xem `edge`, `texture`, `delta_ab`, `delta_e` và cảnh báo mờ `blur`. `decision_m6` có 520 `review` và 1.632 `preserve`. Một ca cần rà soát phổ đã nằm trong nhóm 520. Chưa có chỉ định tự động làm nét.
 
 Kiểm tra lại bằng `python tests/verify_m05.py`. [Cách chạy và giới hạn](EXPERIMENTS.md).
+
+## Bàn giao M6 và M7
+
+M6 nhận `rgb` từ kết quả M5 cùng hai mặt nạ gốc M2. Cờ rà soát, bất định phổ,
+cảnh báo mờ, rủi ro ringing/kết cấu hoặc nhiễu tuần hoàn sẽ chặn làm nét; thao
+tác làm nét cũng mặc định tắt. Xem [API và giới hạn M6](../MODULE_06_ACCEPTANCE.md).
+M7 nhận RGB và báo cáo M6, mã hóa PNG, giải mã lại và yêu cầu khớp từng pixel
+trước khi trả kết quả. Xem [API M7](../MODULE_07_ACCEPTANCE.md).
