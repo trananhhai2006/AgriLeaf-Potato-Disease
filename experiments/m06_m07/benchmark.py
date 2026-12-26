@@ -10,6 +10,7 @@ from collections import Counter
 from pathlib import Path
 from statistics import mean, median
 from zipfile import ZipFile
+from contextlib import nullcontext
 
 import cv2
 import numpy as np
@@ -124,7 +125,7 @@ def _summarize(rows: list[dict]) -> dict:
 
 
 def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS) -> dict:
-    if not archive_path.is_file():
+    if not archive_path.exists():
         raise FileNotFoundError(f"PlantVillage ZIP not found: {archive_path}")
     if type(per_class) is not int or not 1 <= per_class <= 50:
         raise ValueError("per_class must be an integer from 1 to 50")
@@ -133,12 +134,15 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
     assets = output / "assets"
     assets.mkdir(parents=True, exist_ok=True)
 
-    with ZipFile(archive_path) as source:
+    directory = archive_path.is_dir()
+    with (nullcontext(archive_path) if directory else ZipFile(archive_path)) as source:
+        names = ([f.relative_to(source).as_posix() for f in source.glob("*/*") if f.is_file()]
+                 if directory else source.namelist())
         members_by_class = {
             label: sorted(
                 member
-                for member in source.namelist()
-                if "/plantvillage dataset/color/" in member
+                for member in names
+                if (directory or "/plantvillage dataset/color/" in ("/" + member.lower()))
                 and member.lower().endswith(".jpg")
                 and Path(member).parent.name == label
             )
@@ -159,7 +163,7 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
         rows = []
         saved_examples = set()
         for index, (label, member) in enumerate(selected, 1):
-            original_bytes = source.read(member)
+            original_bytes = (source / member).read_bytes() if directory else source.read(member)
             encoded = np.frombuffer(original_bytes, dtype=np.uint8)
             bgr = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
             if bgr is None:
@@ -243,7 +247,7 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
     (output / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    print(json.dumps(summary, ensure_ascii=True, indent=2))
     return summary
 
 
@@ -256,11 +260,13 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE)
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--archive", type=Path, default=DEFAULT_ARCHIVE)
+    inputs.add_argument("--data-dir", type=Path, help="Root containing Potato___* folders")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--per-class", type=int, default=SAMPLE_PER_CLASS)
     args = parser.parse_args()
-    build(args.archive.resolve(), args.output.resolve(), per_class=args.per_class)
+    build((args.data_dir or args.archive).resolve(), args.output.resolve(), per_class=args.per_class)
 
 
 if __name__ == "__main__":
