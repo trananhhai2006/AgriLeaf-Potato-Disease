@@ -9,8 +9,9 @@ import cv2
 import numpy as np
 
 from ._image import Image, check_image
+from .archive import decode as decode_archive, encode as encode_archive
 
-__all__ = ["compress_image", "decode_png"]
+__all__ = ["compress_image", "decode_png", "encode_archive", "decode_archive"]
 
 
 def decode_png(encoded: bytes) -> Image:
