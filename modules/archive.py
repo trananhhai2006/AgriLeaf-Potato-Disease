@@ -189,9 +189,13 @@ def decode(blob: bytes) -> tuple[np.ndarray, ...]:
 
 
 if __name__ == "__main__":
+    from io import BytesIO
     import sys
     from pathlib import Path
 
     # Only the archive is read in this process. The caller compares the planes.
     for plane in decode(Path(sys.argv[1]).read_bytes()):
-        np.save(sys.stdout.buffer, plane, allow_pickle=False)
+        # NumPy may use tofile on stdout, but a subprocess pipe cannot seek.
+        buffer = BytesIO()
+        np.save(buffer, plane, allow_pickle=False)
+        sys.stdout.buffer.write(buffer.getbuffer())

@@ -61,6 +61,10 @@ def decode(data):
 
 
 if __name__ == "__main__":
+    from io import BytesIO
     for name in sys.argv[1:]:
         for x in decode(Path(name).read_bytes()):
-            np.save(sys.stdout.buffer, x, allow_pickle=False)
+            # NumPy may use tofile on stdout, but a subprocess pipe cannot seek.
+            buffer = BytesIO()
+            np.save(buffer, x, allow_pickle=False)
+            sys.stdout.buffer.write(buffer.getbuffer())
