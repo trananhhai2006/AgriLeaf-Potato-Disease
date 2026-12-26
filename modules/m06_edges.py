@@ -15,7 +15,7 @@ from .m05_core.config import digest, locked
 
 __all__ = ["process_edges"]
 
-DETECTORS = ("canny", "sobel", "prewitt", "laplacian")
+DETECTORS = ("canny", "sobel", "prewitt", "laplacian", "roberts", "kirsch")
 
 
 def _validate(image: Image, leaf: Mask, lesion: Mask, report: dict) -> None:
@@ -63,7 +63,22 @@ def _validate(image: Image, leaf: Mask, lesion: Mask, report: dict) -> None:
 
 def _edges(gray: np.ndarray, detector: str, low: int, high: int) -> tuple[np.ndarray, np.ndarray]:
     source = gray.astype(np.float32)
-    if detector == "canny":
+    if detector in ("roberts", "kirsch"):
+        # Reflect without repeating the border. Roberts is anchored at top left.
+        p = np.pad(source, 1, mode="reflect")
+        if detector == "roberts":
+            magnitude = np.hypot(source - p[2:, 2:], p[1:-1, 2:] - p[2:, 1:-1])
+        else:
+            ring = [p[:-2, :-2], p[:-2, 1:-1], p[:-2, 2:], p[1:-1, 2:],
+                    p[2:, 2:], p[2:, 1:-1], p[2:, :-2], p[1:-1, :-2]]
+            # Three adjacent +5 weights and five -3 weights per compass direction.
+            total = sum(ring)
+            ring.extend(ring[:2])
+            magnitude = np.zeros_like(source)
+            for i in range(8):
+                np.maximum(magnitude, 8 * sum(ring[i:i+3]) - 3 * total, out=magnitude)
+        edges = magnitude >= max(1.0, float(np.percentile(magnitude, 75)))
+    elif detector == "canny":
         edges = cv2.Canny(gray, low, high) > 0
         dx = cv2.Sobel(source, cv2.CV_32F, 1, 0, ksize=3)
         dy = cv2.Sobel(source, cv2.CV_32F, 0, 1, ksize=3)
@@ -136,7 +151,7 @@ def process_edges(
     lesion_mask: Mask,
     m5_report: dict,
     *,
-    detector: Literal["canny", "sobel", "prewitt", "laplacian"] = "canny",
+    detector: Literal["canny", "sobel", "prewitt", "laplacian", "roberts", "kirsch"] = "canny",
     canny_thresholds: tuple[int, int] = (50, 150),
     sharpen: bool = False,
     sharpen_method: Literal["unsharp", "laplacian"] = "unsharp",
