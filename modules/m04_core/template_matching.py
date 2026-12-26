@@ -1,9 +1,11 @@
 """Khớp trên mức xám. Điểm (x,y) là góc trên trái, biên phải và dưới loại trừ."""
 
 from __future__ import annotations
+
 import cv2
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
+
 from .._image import Image, Mask, check_image
 
 
@@ -98,6 +100,7 @@ def match(
     ):
         raise ValueError("Sai tham số khớp")
     peaks = []
+    candidate = None
     best = 0.0
     score = 0.0
     integral = cv2.integral(mask.astype("uint8")) if mask is not None else None
@@ -110,6 +113,18 @@ def match(
             continue
         co = similarity(y, ref)
         z = similarity(y, ref, "zncc")
+        if mask is None:
+            r, c = map(int, np.unravel_index(z.argmax(), z.shape))
+            if candidate is None or z[r, c] > candidate["zncc"]:
+                candidate = {
+                    "x": c,
+                    "y": r,
+                    "width": w,
+                    "height": h,
+                    "scale": scale,
+                    "cosine": float(co[r, c]),
+                    "zncc": float(z[r, c]),
+                }
         ok = co >= min_cos
         if integral is not None:
             a = integral
@@ -125,17 +140,39 @@ def match(
         for j in np.argsort(-z[iy, ix], kind="stable")[: top * 4]:
             r, c = int(iy[j]), int(ix[j])
             peaks.append(
-                dict(
-                    x=c,
-                    y=r,
-                    width=w,
-                    height=h,
-                    scale=scale,
-                    similarity_score=float(co[r, c]),
-                    zncc=float(z[r, c]),
-                )
+                {
+                    "x": c,
+                    "y": r,
+                    "width": w,
+                    "height": h,
+                    "scale": scale,
+                    "similarity_score": float(co[r, c]),
+                    "zncc": float(z[r, c]),
+                }
             )
     boxes = suppress(peaks, 0.3 if nms else 1, top)
+    details = {}
+    if mask is None:
+        reason = (
+            "constant_template"
+            if candidate is None
+            else "below_zncc"
+            if candidate["zncc"] < threshold
+            else "below_cosine"
+            if candidate["cosine"] < min_cos
+            else "zero_response"
+            if candidate["zncc"] <= 0
+            else "accepted"
+        )
+        details = {
+            "candidate": candidate,
+            "reason": reason,
+            "thresholds": {"zncc": threshold, "cosine": min_cos},
+        }
     return dict(
-        status="match" if boxes else "no_match", matches=boxes, peak_zncc=best, peak_cosine=score
+        **details,
+        status="match" if boxes else "no_match",
+        matches=boxes,
+        peak_zncc=best,
+        peak_cosine=score,
     )

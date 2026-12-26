@@ -106,7 +106,7 @@ def process_spatial(
     else:
         loc = dict(
             matches=[],
-            status="no_match",
+            status="missing_template" if trusted and not TEMPLATE.is_file() else "no_match",
             peak_cosine=None,
             peak_zncc=None,
             reason="Thiếu mẫu hoặc mặt nạ tin cậy",
@@ -224,6 +224,7 @@ def process_spatial(
         upstream_uncertainty=bool(r.get("processing_uncertainty")),
         template_uncertainty=not trusted or loc["status"] != "match" or inherited,
         template_status=loc["status"],
+        template_available=TEMPLATE.is_file(),
         template_matches=loc["matches"],
         template_similarity=loc["peak_cosine"],
         template_zncc=loc["peak_zncc"],
