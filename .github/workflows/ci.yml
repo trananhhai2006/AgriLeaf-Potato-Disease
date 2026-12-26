@@ -1,0 +1,50 @@
+name: AgriLeaf CI
+"on":
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m compileall -q modules validation experiments tests ci main_pipeline.py live_demo.py verify_whitebox.py verify_compression.py
+      - name: Run mandatory synthetic tests
+        run: >-
+          python -m pytest -q -ra --strict-markers -m "not historical"
+          tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py
+          tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
+          --junitxml=fast.xml
+      - run: python verify_whitebox.py
+      - run: python verify_compression.py
+      - name: Check JUnit and verification totals
+        if: always()
+        run: python ci/check_junit.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: checks-${{ matrix.os }}-${{ github.sha }}
+          path: |
+            fast.xml
+            summary.txt
+          if-no-files-found: error
+          retention-days: 7
