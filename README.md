@@ -2,9 +2,66 @@
 
 # AgriLeaf · Xử lý ảnh lá khoai tây
 
-Dự án CSE456 khảo sát chất lượng ảnh, hiệu chỉnh ánh sáng và khoanh vùng nghi tổn thương trên lá khoai tây. Mặt nạ và cảnh báo là tín hiệu hỗ trợ quan sát. Việc xác nhận chất lượng ảnh thật và chẩn đoán bệnh cần bằng chứng độc lập.
+**CSE456 · Nhóm 01** · [Các mốc nghiên cứu](CHECKLIST.md) · [Kết quả và giới hạn](docs/GROUP01_RESULTS.md) · [Hướng dẫn demo có dữ liệu](docs/DEMO_GUIDE.md)
 
-[Tiến độ](CHECKLIST.md) · [Nghiệm thu M1](docs/MODULE_01_ACCEPTANCE.md) · [Nghiệm thu M2](docs/MODULE_02_ACCEPTANCE.md) · [Nghiệm thu M3](docs/MODULE_03_ACCEPTANCE.md) · [Nghiệm thu M4](docs/MODULE_04_ACCEPTANCE.md) · [Nghiệm thu M5](docs/MODULE_05_ACCEPTANCE.md) · [Nghiệm thu M6](docs/MODULE_06_ACCEPTANCE.md) · [Nghiệm thu M7](docs/MODULE_07_ACCEPTANCE.md)
+AgriLeaf đo chất lượng ảnh lá khoai tây, khảo sát hiệu chỉnh ánh sáng và lọc nhiễu, rồi kiểm tra khả năng khôi phục dữ liệu sau nén. Mặt nạ và hộp mẫu hỗ trợ quan sát. Chưa có nhãn chuyên gia để đánh giá chẩn đoán bệnh.
+
+**Kho công khai** chứa mã, cấu hình, kiểm thử và tài liệu. **Gói giao bài riêng** có thêm bốn JPG, tài sản tham chiếu, bốn bộ đầu ra và báo cáo. Clone GitHub không tải dataset, tệp nộp, metadata thành viên hoặc bằng chứng lịch sử. Có thể chạy kiểm thử tổng hợp ngay sau cài đặt.
+
+## Chạy nhanh với Python 3.11
+
+Từ gốc dự án, tạo môi trường bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trong PowerShell hoặc `source .venv/bin/activate` trên Linux. Dùng Python thường để giữ các phép assert.
+
+```bash
+python -m pip install -r requirements.txt
+python -m pip check
+python main_pipeline.py --help
+python -m pytest -q -ra tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
+python verify_whitebox.py
+python verify_compression.py
+```
+
+Bộ nhanh gồm 71 test. [White-box](docs/WHITEBOX_VALIDATION.md) đối chiếu 96 phép kiểm. Trên clone sạch, bộ nén sinh năm ca, thử Huffman và LZW rồi dùng [bộ đọc độc lập](validation/reader.py) để đối chiếu 30 mảng và kiểm 12 đầu vào không hợp lệ. Nếu có `outputs/*/07_archive.bin`, chương trình còn đọc các mặt phẳng PNG tương ứng. Xem `outputs/whitebox/results.csv` và `outputs/compression/benchmark.json`. Chọn `--out` mới nếu cần giữ kết quả cũ.
+
+Dùng `python -m pytest -q -ra` để chạy toàn bộ. Sáu ca lịch sử trong ba tệp M4 và M5 cần hồ sơ đúng phiên bản. Xem lý do skip trước khi so sánh với kết quả trên máy có dữ liệu.
+
+## CLI và GUI
+
+Thay `leaf.jpg` bằng ảnh của bạn (JPG hoặc PNG, tối thiểu 8×8). Mỗi lượt cần một thư mục đầu ra mới. Hai lệnh dùng cùng Gamma và seed để so sánh E mặc định với F đối chứng.
+
+```bash
+python main_pipeline.py --input leaf.jpg --output outputs/demo_E --gamma 1 --seed 607
+python main_pipeline.py --input leaf.jpg --output outputs/demo_F --gamma 1 --seed 607 --kernel 3 --sigma 0.7 --family gaussian --d0 0.28 --amount 0.25
+python live_demo.py
+```
+
+GUI cần Tcl/Tk và màn hình. Trên Windows có thể chạy `Demo.bat`. Bấm **Chọn ảnh**, chọn bước xem, chỉnh thanh trượt rồi bấm **Áp dụng**. GUI bắt đầu ở Gamma 1. CLI tự chọn Gamma theo M1 khi bỏ cờ. Xem `metrics.json`, `06_sharpened.npy` và `07_archive.bin` trong thư mục kết quả. GUI ghi từng lượt vào `outputs/live/`. Nút mở mẫu cần các JPG riêng.
+
+## Đường xử lý xám M1–M7
+
+[main_pipeline.py](main_pipeline.py) điều phối [phép lọc](modules/demo.py), [bảo vệ vùng lá](modules/m06_edge_sharpen.py) và [archive](modules/archive.py).
+
+| Bước | Phương pháp và dữ liệu chuyển tiếp |
+|---|---|
+| M1 | Đổi RGB sang Y, lấy x = Y/255. Đo trung bình, phương sai, entropy −Σ p log₂ p và G trung bình của √(Δx² + Δy²) với sai phân tiến. |
+| M2 | Ánh xạ LUT x^γ. Tách ROI theo khoảng [A,B] và ước lượng mặt nạ từ RGB. |
+| M3 | Khớp CDF với tham chiếu rồi chuẩn hóa cục bộ CLAHE. |
+| M4 | Ghép cosine và ZNCC đa tỷ lệ. Phân biệt candidate với matches vượt ngưỡng. Chuyển ảnh lọc Gaussian sang M5. |
+| M5 | Đệm, FFT, nhân đáp ứng, biến đổi ngược và cắt. Gaussian thông thấp H(D) = exp(−D²/(2D₀²)). |
+| M6 | So sáu bộ dò biên. Chỉ áp dụng làm nét Laplace khi qua kiểm tra bảo vệ. |
+| M7 | Chọn luồng xám Huffman hoặc LZW, dùng RLE cho ROI và biên, kiểm CRC32 và giải mã ALF2. Cr = byte thô / byte archive. |
+
+E dùng kernel 5, σ 1, D₀ 0,18 và lượng nét 0,5. Trên [30 ảnh giữ riêng](docs/GROUP01_RESULTS.md), F giữ 53,97% biên so với 26,09% của E nhưng vẫn kém M3 trực tiếp về PSNR và SSIM khi thêm nhiễu. Chưa có cơ sở đổi mặc định. Đảm bảo không mất mát chỉ áp dụng cho ba mảng đầu vào M7.
+
+## Khôi phục tài nguyên riêng
+
+Thiếu `data/golden_ref.png` thì M3 ghi `missing_identity` và bỏ khớp CDF. Thiếu `data/template.png` thì M4 báo `missing_template`. Kết quả có thể khác gói giao bài. Từ bản giao được phép sử dụng, kiểm [bảng SHA-256](docs/GROUP01_RESULTS.md) rồi sao chép các tệp còn thiếu vào cùng đường dẫn tương đối. Dừng nếu hash khác. Sau khi có mẫu và `validation/historical.npy`, chạy `python -m validation.template_demo`. Đối chiếu LZW Early cần bộ đầu ra Early trong gói.
+
+Công cụ `build_submission.py` còn cần môi trường [báo cáo](requirements-report.txt), metadata riêng, dữ liệu gốc và hồ sơ đo tại máy dựng. [Hướng dẫn demo](docs/DEMO_GUIDE.md) giả định đã giải nén gói riêng. Thư mục `docs/audit/` chứa cả nguồn báo cáo và tài liệu ALF1 lịch sử.
+
+## Nhánh nghiên cứu RGB
+
+Các API, notebook và số liệu sau thuộc quy trình RGB trước đó. Ví dụ dùng `image_paths()` yêu cầu dữ liệu cục bộ theo cấu trúc bên dưới. Các lệnh tái lập nghiên cứu cần thêm hồ sơ của bước trước.
 
 ## Các mô-đun
 
@@ -160,11 +217,11 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 
 Mỗi thành viên viết kiểm thử và phần báo cáo cho module mình phụ trách. Khi tích hợp, thành viên 1 chuẩn bị bộ ảnh thử đủ ba nhóm, thành viên 2 ghép các bước xử lý, thành viên 3 đối chiếu kết quả cuối với đầu vào. Cả nhóm cùng chạy thử trên ảnh mới và chuẩn bị vấn đáp về cả 7 module.
 
-Theo [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view), các notebook M6–M7 có bản tham chiếu NumPy/RLE độc lập để kiểm chứng với OpenCV; API trên ảnh lớn dùng thư viện tối ưu.
+Theo [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view), các notebook M6–M7 có bản tham chiếu NumPy và RLE để kiểm chứng với OpenCV; API trên ảnh lớn dùng thư viện tối ưu.
 
 ## Dữ liệu PlantVillage
 
-Bộ dữ liệu cục bộ có **6.456 tệp JPG** thuộc ba dạng ảnh. Đây là số tệp tính trên cả ba dạng, không đại diện cho số lá riêng biệt.
+Bộ dữ liệu ba dạng trong nghiên cứu RGB ban đầu có **6.456 tệp JPG** thuộc ba dạng ảnh. Đây là số tệp tính trên cả ba dạng, không đại diện cho số lá riêng biệt.
 
 | Thư mục nhãn | Ảnh màu | Ảnh xám | Ảnh đã phân đoạn | Tổng |
 | --- | ---: | ---: | ---: | ---: |
@@ -203,4 +260,4 @@ python -m jupyter lab
 
 Nếu mở Jupyter từ môi trường khác, đăng ký kernel một lần trong `agrileaf` bằng `python -m ipykernel install --user --name agrileaf --display-name "Python (agrileaf)"`. Sau đó chọn **Python (agrileaf)** trong notebook.
 
-Hiện chưa có chương trình chạy toàn bộ quy trình xử lý ảnh.
+Chạy nhánh xám M1–M7 bằng `python main_pipeline.py --help` hoặc `python live_demo.py`. Xem [hướng dẫn](docs/DEMO_GUIDE.md). Nhánh này có thêm Roberts, Kirsch và archive ALF2. Các notebook nghiên cứu RGB giữ cấu hình lịch sử, PNG là đối chứng.

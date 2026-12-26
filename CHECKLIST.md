@@ -1,5 +1,7 @@
 # Tiến độ AgriLeaf
 
+**CSE456 · Nhóm 01** · [Chạy trên bản clone](README.md) · [Kết quả nhánh xám](docs/GROUP01_RESULTS.md). Các mục dưới đây ghi nhận lịch sử nghiên cứu RGB.
+
 Đánh dấu từng module sau khi kiểm tra đầu ra theo [đề cương bài tập lớn môn Xử lý ảnh](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view).
 
 - [x] **M1 · Nghiệm thu kỹ thuật đạt (PASS)**. [Biên bản](docs/MODULE_01_ACCEPTANCE.md) ghi 158 kiểm thử, 2.152 báo cáo khớp, xác minh M2 và bản kê SHA-256.
