@@ -39,4 +39,4 @@ kích thước phản ánh một bên nén mất dữ liệu, một bên giữ n
 cặp số lượng/byte và bộ giải mã kiểm tra được. RLE là codec dạy học đơn giản,
 không phải cách PNG hoạt động và thường phình ảnh màu; PNG dùng DEFLATE. Xem
 [notebook M7](../notebooks/07_compression.ipynb), [vấn đáp M6–M7](m06_m07/VAN_DAP.md)
-và [CSV chi tiết cục bộ](../outputs/research/m06_m07/sample_metrics.csv).
+và CSV chi tiết tạo cục bộ tại `outputs/research/m06_m07/sample_metrics.csv`.
