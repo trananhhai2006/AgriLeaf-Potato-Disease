@@ -21,7 +21,7 @@
 - [x] **M5 · Rà soát trực quan 1 người hoàn tất (`1.019/1.019`, 2026-12-29); chờ chuyên gia cho các ca nghi vấn**. Phiên chấm [M5 chấm nhanh](docs/MODULE_05_ACCEPTANCE.md#kết-quả-rà-soát-trực-quan-m5-2026-12-29) ghi `1.004 preserve` (`13` chấm riêng + `991` theo lưới), `8 visible_damage`, `5 uncertain`, `2 expert_review`, `0 suspected_periodic`; ca đỉnh phổ `9544b26c08cb0ef8` (trùng đỉnh `3fd5eead8732883e`) được chấm `preserve`. Chưa có đối chứng đa người chấm độc lập.
 - [x] **M6 · Dò biên và làm nét** đã đối chiếu NumPy/OpenCV trên 36 ảnh; chưa có nhãn biên độc lập để chấm độ chính xác. [Notebook và nghiệm thu kỹ thuật](docs/MODULE_06_ACCEPTANCE.md).
 - [x] **M7 · Nén PNG không mất dữ liệu** vòng giải mã khớp pixel; mẫu 36 ảnh có tỷ số RGB thô/PNG gộp 1,575 và PNG/JPG nguồn trung bình 6,908. [Notebook và nghiệm thu kỹ thuật](docs/MODULE_07_ACCEPTANCE.md).
-- [ ] **M6–M7 · Rà soát thực tế** cần xem trực quan ảnh đầu ra và xác nhận trước khi làm nét ảnh thật; không có nhãn biên độc lập.
+- [x] **M6–M7 · Rà soát trực quan mẫu đại diện (`3/3` ảnh đại diện 3 lớp, 2026-12-29)**. [Kết quả](docs/MODULE_06_ACCEPTANCE.md#rà-soát-trực-quan-mẫu-đại-diện-2026-12-29) ghi `2 edge_review` (biên Canny còn lẫn nền hạt) và `1 ok_keep_sharpen_off`; **tiếp tục giữ tắt làm nét** trên ảnh thật. Chưa có nhãn biên độc lập để chấm precision/recall.
 
 ## Đề xuất mở rộng (tùy chọn khi demo giảng viên trực tuyến)
 

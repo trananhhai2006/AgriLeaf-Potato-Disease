@@ -43,3 +43,20 @@ họa được ghi cục bộ tại `outputs/research/m06_m07/`. Không có grou
 đường biên chuyên gia nên không báo precision/recall hay độ chính xác phát
 hiện tổn thương. Xem [notebook M6](../notebooks/06_edges.ipynb) và
 [vấn đáp M6–M7](m06_m07/VAN_DAP.md).
+
+### Rà soát trực quan mẫu đại diện (2026-12-29)
+
+Một người rà soát đã kiểm tra trực quan 3 bộ ảnh đại diện đủ 3 lớp
+(`outputs/research/m06_m07/m06_m07_visual_review_completed.csv`, bị Git ignore,
+SHA-256 `f3487d26f3bd45da4174eb70950f38e4e8506891d41870407602493d64e4c735`):
+
+| `image_id` | Lớp | Kết luận | Ghi chú người rà soát |
+|---|---|---|---|
+| `1c08a1e810c5fb99` | `Potato___healthy` | `edge_review` | Nền lấn vào viền lá ở Canny edges |
+| `583ddaba801018a4` | `Potato___Early_blight` | `edge_review` | Có thể thấy rõ lá nhưng viền vẫn còn lấn vào nền |
+| `b66543fee1e9fb7c` | `Potato___Late_blight` | `ok_keep_sharpen_off` | Nền không còn lấn vào lá nữa nhưng vân lá thì không xác định |
+
+- **Hệ quả:** Xác nhận tiếp tục **giữ tắt làm nét (`sharpen=False`)** trên ảnh
+  thật do bản đồ biên Canny toàn ảnh còn bắt nhiều nhiễu hạt từ nền.
+- **Giới hạn:** Đây là rà soát trực quan trên `3` ảnh đại diện (chưa bao phủ
+  hết `36` ảnh mẫu hay có ground truth đường biên chuyên gia).
