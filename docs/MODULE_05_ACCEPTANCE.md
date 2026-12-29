@@ -6,7 +6,7 @@ Ngày 22/12/2026 · CSE456 · [Đề cương](https://drive.google.com/file/d/1s
 |---|---|---|
 | Kỹ thuật | **PASS** | 335 kiểm thử đạt gồm 287 cũ và 48 mới, kiểm tra phụ thuộc đạt, 14 ô mã chạy từ nhân mới. Đọc lại 8.608 tệp, đủ 2.152 mã ảnh bàn giao. |
 | Nghiên cứu | **PARTIAL** | Đạt chỉ tiêu phát hiện và phục hồi sóng giả lập. Khoảng cách 4,243 dB tới giới hạn lý tưởng vượt mục tiêu 0,5 dB. Một lần chấp nhận sai. |
-| Ảnh thật | **PENDING HUMAN REVIEW** | Chưa có chuẩn độc lập. Giữ 520 ca hậu kiểm. Một ca có tín hiệu phổ cần đối chiếu. |
+| Ảnh thật | **SCREENED (1 người) · PENDING EXPERT REVIEW** | Đã rà soát đủ 1.019/1.019 ảnh hàng đợi (0 nhiễu tuần hoàn, 15 ca gắn cờ). Ca đỉnh phổ được chấm `preserve`. Chưa có đối chứng chuyên gia đa người chấm. |
 
 ## Phạm vi và kiểm chứng số
 
@@ -82,3 +82,27 @@ ghi kết quả/ghi chú rồi tải CSV để giữ lại quyết định. Nhã
 là nhãn PlantVillage; đây không phải chẩn đoán. Hàng đợi và ảnh là đầu ra cục
 bộ bị Git ignore. Trạng thái chỉ được đổi sau khi người đánh giá thực sự xem
 xét và bàn giao CSV; việc sinh gallery không tự hoàn thành kiểm chứng ảnh thật.
+
+### Kết quả rà soát trực quan M5 (2026-12-29)
+
+Một người rà soát đã hoàn tất hàng đợi `1.019/1.019` ảnh bằng `review_fast.html`
+(không trùng lặp, không bỏ trống; file CSV gốc lưu cục bộ tại
+`outputs/research/m05/real_review/m05_real_image_review_completed.csv`, bị Git
+ignore, SHA-256 `1ac3c0c02c4529668da0b1f1af7cfd4b70aeff9d96170a84e2ad5b58ae3c7221`):
+
+| Kết quả (`manual_outcome`) | Số lượng | Tỷ lệ | Ghi chú |
+|---|---:|---:|---|
+| `preserve` (không thấy nhiễu tuần hoàn) | **1.004** | 98,53% | `13` chấm riêng + `991` xác nhận theo lưới |
+| `visible_damage` (hỏng chi tiết/sáng/mờ) | **8** | 0,79% | `25f3b225f4fdefc5`, `a89ffb71cce1b2a9`, `0b06c79812620cde`, `175048b111484d69`, `382cc82f297dd4ed`, `4188b2b7cfbd3c0e`, `54bac3fa7c11c976`, `c3cc977860c65d4d` |
+| `uncertain` (không xác định) | **5** | 0,49% | `1127c702c60cb46c`, `0d3d41acdda8c9a2`, `869004ec6f6957d3`, `9881c923014d6e30`, `9b10e8e466cd4440` |
+| `expert_review` (cần chuyên gia) | **2** | 0,20% | `d149c36e466df242`, `4efb3b0773a6270c` |
+| `suspected_periodic` (nghi nhiễu tuần hoàn) | **0** | 0,00% | Không ghi nhận sọc/nhiễu tuần hoàn nhân tạo |
+
+- Ca duy nhất bị máy gắn cờ `periodic_noise_detected=True` trong gói ZIP
+  (`9544b26c08cb0ef8`, `Potato___healthy`, cùng đỉnh phổ
+  `[0.01563, -0.06341]` với `3fd5eead8732883e`) được người rà soát chấm
+  **`preserve`**, phù hợp với quyết định giữ nguyên `identity` của M5.
+- **Phạm vi và giới hạn:** Kết quả này hoàn tất bước sàng lọc trực quan nhiễu
+  tuần hoàn của 1 người (theo lưới ở phần lớn ảnh). Nó **không** thay thế
+  đánh giá chuyên gia độc lập nhiều người chấm cho `2` ca `expert_review`,
+  `5` ca `uncertain`, hoặc nhãn tổn thương/chất lượng của M1–M4 và M6.
