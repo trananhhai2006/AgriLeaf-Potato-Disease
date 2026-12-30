@@ -2,35 +2,35 @@
 
 # AgriLeaf · Xử lý ảnh lá khoai tây
 
-**CSE456 · Nhóm 01** · [Demo web](#demo-web) · [Cloudflare](#cloudflare) · [M1–M7](#đường-xử-lý-xám-m1m7) · [Nghiên cứu RGB](#nhánh-nghiên-cứu-rgb) · [Kiểm thử](#kiểm-thử) · [Tiến độ](docs/CHECKLIST.md)
+**[Dùng thử AI trên Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease)** · **[Mở web M1–M7 trên máy](http://127.0.0.1:8501/)** (sau khi [khởi chạy](#demo-web))
 
-AgriLeaf cho phép bạn đưa một ảnh lá khoai tây qua **bảy bước xử lý ảnh số**, so sánh kết quả với ảnh gốc và kiểm tra dữ liệu sau giải nén. Bạn có thể thử các mức Gamma, thay đổi bộ lọc và xem chi tiết nào còn giữ được trên lá.
+**CSE456 · Nhóm 01** · [Cloudflare](#cloudflare) · [M1–M7](#đường-xử-lý-xám-m1m7) · [Nghiên cứu RGB](#nhánh-nghiên-cứu-rgb) · [Kiểm thử](#kiểm-thử) · [Tiến độ](docs/CHECKLIST.md)
 
-**Phạm vi đồ án.** M1–M7 hỗ trợ quan sát và đo chất lượng xử lý ảnh. Tab [Nhận diện AI](#nhận-diện-ai) dùng dịch vụ bên ngoài để phân loại ảnh. Kết quả chỉ có giá trị tham khảo. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
+AgriLeaf xử lý ảnh lá khoai tây qua **bảy bước M1–M7**. Bạn có thể chỉnh Gamma, đổi bộ lọc, so sánh với ảnh gốc và kiểm tra từng pixel sau giải nén. [Nhận diện AI](#nhận-diện-ai) dùng dịch vụ bên ngoài để phân loại ảnh. Kết quả chỉ mang tính tham khảo. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
 
 ## Demo web
 
-Từ thư mục gốc của repo, tạo môi trường với Python 3.11 bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trong PowerShell hoặc `source .venv/bin/activate` trên Linux và macOS.
+Tại thư mục gốc, tạo môi trường Python 3.11 bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trên PowerShell hoặc `source .venv/bin/activate` trên Linux và macOS.
 
 ```bash
 python -m pip install -r requirements/web.txt
 python web_demo.py
 ```
 
-Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flask gọi trực tiếp [main_pipeline.py](main_pipeline.py). Bạn có thể thử ngay với ảnh riêng mà không cần tải bộ dữ liệu.
+Mở [http://127.0.0.1:8501/](http://127.0.0.1:8501/) và thử ảnh của bạn. Web Flask chạy [main_pipeline.py](main_pipeline.py) mà không cần tải bộ dữ liệu.
 
-1. **Chọn ảnh.** Kéo thả một JPG hoặc PNG tĩnh, tối thiểu 8 × 8 px, tối đa 8 MB và 24 megapixel. Nếu cạnh dài vượt 1.024 px, web thu nhỏ theo tỷ lệ trước khi xử lý.
-2. **So sánh.** Chọn M1–M7 rồi dùng **Song song** hoặc **Kéo trượt**. Ở M2, thử tăng ngưỡng trên của ROI từ 78 lên 130 và chọn **Áp dụng tham số** để quan sát vùng màu cam. Vùng này có thể bao gồm cả nền.
-3. **Xem số liệu.** M3 hiển thị histogram và CDF. M4 so sánh PSNR trên nhiễu mô phỏng. M5 cho xem phổ tần số. M6 hiển thị sáu bản đồ biên. M7 kiểm chứng từng pixel của ảnh xám đã xử lý, mặt nạ ROI và biên Canny.
-4. **Xuất kết quả.** Tải ảnh PNG đang xem, `metrics.json`, `metrics.csv`, `03_cdf.csv` hoặc `07_archive.bin` (ALF2). Máy chủ xóa thư mục tạm sau mỗi lượt xử lý.
+1. Kéo thả ảnh **JPG hoặc PNG tĩnh** tối thiểu 8 × 8 px, tối đa 8 MB và 24 megapixel. Web thu nhỏ theo tỷ lệ nếu cạnh dài vượt 1.024 px.
+2. Chọn M1–M7 và so sánh bằng **Song song** hoặc **Kéo trượt**. Ở M2, tăng ngưỡng trên của ROI từ 78 lên 130 rồi bấm **Áp dụng tham số**. Vùng màu cam có thể bao gồm cả nền.
+3. Xem histogram và CDF (M3), PSNR trên nhiễu mô phỏng (M4), phổ tần số (M5) và sáu bản đồ biên (M6). M7 đối chiếu từng pixel của ảnh xám đã xử lý, mặt nạ ROI và biên Canny.
+4. Chọn **Xuất kết quả** để tải ảnh PNG, `metrics.json`, `metrics.csv`, `03_cdf.csv` hoặc `07_archive.bin` (ALF2). Máy chủ xóa thư mục tạm sau mỗi lượt.
 
-**Ảnh mẫu tùy chọn.** Đặt `healthy.jpg`, `early.jpg` và `late.jpg` trong `data/web_samples/`. Khi thiếu mẫu, bản cục bộ tìm JPG trong thư mục lớp tương ứng ở `data/raw/color/`. Bản chia sẻ chỉ dùng các mẫu được đặt riêng trong `data/web_samples/`. Xem [cách khôi phục tài nguyên M3 và M4](#khôi-phục-tài-nguyên-riêng).
+**Ảnh mẫu tùy chọn** gồm `healthy.jpg`, `early.jpg` và `late.jpg` trong `data/web_samples/`. Chỉ bản cục bộ tìm thêm JPG trong thư mục lớp tương ứng ở `data/raw/color/` khi thiếu mẫu. Xem [cách khôi phục tài nguyên M3 và M4](#khôi-phục-tài-nguyên-riêng).
 
 ### Nhận diện AI
 
-Chọn ảnh, mở [tab AI](http://127.0.0.1:8501/#ai) bên cạnh M7 và bấm **Phân tích AI**. Chỉ thao tác này gửi bản màu đã bỏ siêu dữ liệu đến [AgriLeaf trên Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease). Space có thể chuyển ảnh sang Gemini để nhận xét. Chỉ dùng ảnh bạn được phép chia sẻ.
+Chọn ảnh và mở [tab AI](http://127.0.0.1:8501/#ai) cạnh M7. Chỉ khi bạn bấm **Phân tích AI**, web mới gửi ảnh màu đã bỏ siêu dữ liệu đến [Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease). Space có thể chuyển ảnh sang Gemini để nhận xét. Chỉ dùng ảnh bạn được phép chia sẻ.
 
-EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **Mốc sương**. Web cảnh báo khi điểm cao nhất dưới 70% hoặc nhận xét không khớp với dự đoán. Nếu Gemini gặp lỗi, bạn vẫn xem được điểm phân loại. Chọn **Xuất kết quả** trên tab AI để tải JSON. Xem [cách đọc kết quả](docs/DEVELOPMENT.md#nhận-diện-ai).
+EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **Mốc sương**. Web cảnh báo nếu điểm cao nhất dưới 70% hoặc nhận xét khác dự đoán. Nếu Gemini gặp lỗi, điểm phân loại vẫn hiển thị. Bấm **Xuất kết quả** để tải JSON. Xem [cách đọc kết quả](docs/DEVELOPMENT.md#nhận-diện-ai).
 
 ## Cloudflare
 
@@ -41,7 +41,7 @@ EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **M
 
 ### Quick Tunnel
 
-Cài [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) và kích hoạt môi trường Python ở mục [Demo web](#demo-web). Sau đó chạy hai lệnh sau từ thư mục gốc.
+Cài [cloudflared](https://developers.cloudflare.com/tunnel/downloads/), kích hoạt [môi trường web](#demo-web) rồi chạy từ thư mục gốc.
 
 ```bash
 python -m pip install -r requirements/tunnel.txt
@@ -54,7 +54,7 @@ Dừng bằng **Ctrl+C** hoặc `python -m web.quick_tunnel --stop`. Trên Windo
 
 ### Cloudflare Containers
 
-Flask và OpenCV chạy trong [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/). Xem [giá và hạn mức](https://developers.cloudflare.com/containers/platform/pricing/) trước khi bật. Trong **Workers & Pages**, kết nối repo GitHub rồi cấu hình bản build.
+Trong **Workers & Pages**, kết nối repo GitHub để chạy Flask và OpenCV trên [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/). Kiểm tra [giá và hạn mức](https://developers.cloudflare.com/containers/platform/pricing/) trước khi bật.
 
 | Cài đặt | Giá trị |
 |---|---|
@@ -65,7 +65,7 @@ Flask và OpenCV chạy trong [Cloudflare Containers](https://developers.cloudfl
 | Build variables and secrets | `SKIP_DEPENDENCY_INSTALL` = `1` |
 | Deploy command | `npx --yes wrangler@4.177.0 deploy` |
 
-Đặt `SKIP_DEPENDENCY_INSTALL` tại **Settings → Build → Build variables and secrets** để tránh lỗi cài SciPy trước khi [Dockerfile](Dockerfile) cài thư viện web. Sau khi triển khai, mở URL `workers.dev` và kiểm tra M7. Xem [hướng dẫn triển khai và xử lý lỗi](docs/DEVELOPMENT.md#cloudflare-containers).
+Đặt `SKIP_DEPENDENCY_INSTALL` tại **Settings → Build → Build variables and secrets** để bỏ qua bước tự cài SciPy trước khi [Dockerfile](Dockerfile) cài thư viện web. Sau khi triển khai, kiểm tra M7 trên URL `workers.dev`. Xem [hướng dẫn xử lý lỗi](docs/DEVELOPMENT.md#cloudflare-containers).
 
 ## Kiểm thử
 
@@ -93,7 +93,7 @@ python main_pipeline.py --input leaf.jpg --output outputs/demo_F --gamma 1 --see
 python live_demo.py
 ```
 
-GUI cần Tcl/Tk và màn hình. Trên Windows có thể mở [Demo.bat](Demo.bat). Chọn ảnh, chọn bước xử lý, chỉnh thanh trượt rồi bấm **Áp dụng**. GUI khởi đầu với Gamma 1 và ghi kết quả vào `outputs/live/`. CLI tự chọn Gamma theo M1 nếu bỏ cờ `--gamma`.
+GUI cần Tcl/Tk và màn hình. Trên Windows, mở [Demo.bat](Demo.bat), chọn ảnh và bước xử lý, chỉnh thanh trượt rồi bấm **Áp dụng**. GUI mặc định dùng Gamma 1 và ghi vào `outputs/live/`. CLI tự chọn Gamma theo M1 nếu bỏ `--gamma`.
 
 ## Đường xử lý xám M1–M7
 
@@ -119,7 +119,7 @@ Lệnh `python -m experiments.build_submission` còn cần [thư viện báo cá
 
 ## Nhánh nghiên cứu RGB
 
-Nhánh nghiên cứu xử lý ảnh màu RGB. Các ví dụ M1–M7 dưới đây dùng chung kết quả giữa các bước. Hãy [chuẩn bị môi trường](#chuẩn-bị-môi-trường) và [dữ liệu PlantVillage](#dữ-liệu-plantvillage) trước khi chạy. [Tài liệu nghiên cứu](docs/RESEARCH.md) ghi chi tiết cách tái lập và các giới hạn.
+[Chuẩn bị môi trường](#chuẩn-bị-môi-trường) và [dữ liệu PlantVillage](#dữ-liệu-plantvillage) rồi chạy lần lượt các ví dụ RGB. Từ M3, mỗi ví dụ dùng kết quả của bước trước. Xem [cách tái lập và giới hạn](docs/RESEARCH.md).
 
 ### Các mô-đun
 
@@ -133,11 +133,11 @@ Nhánh nghiên cứu xử lý ảnh màu RGB. Các ví dụ M1–M7 dưới đâ
 | M6 | Dò biên và làm nét | Đã đối chiếu NumPy với OpenCV trên 36 ảnh, còn thiếu nhãn biên độc lập |
 | M7 | Nén ảnh | Đã đo tỷ số nén PNG và xác minh khớp pixel trên mẫu 36 ảnh |
 
-Một người đã thực hiện các lượt [rà soát M1–M4](docs/HUMAN_BATCH_REVIEW_2026_12_29.md) và [M5](docs/MODULE_05_ACCEPTANCE.md). Các con số phản ánh số ảnh đã xem. Cần thêm người chấm độc lập để đo mức độ đồng thuận.
+Một người đã [rà soát M1–M4](docs/HUMAN_BATCH_REVIEW_2026_12_29.md) và [M5](docs/MODULE_05_ACCEPTANCE.md). Cần thêm người chấm độc lập để đo mức độ đồng thuận.
 
 ### Sử dụng M1
 
-Sau khi [chuẩn bị môi trường](#chuẩn-bị-môi-trường), từ gốc dự án có thể gọi trực tiếp thuật toán 2.1. Ví dụ chọn một ảnh từ thư mục màu cục bộ.
+Từ thư mục gốc, chạy thuật toán 2.1 trên ảnh màu đầu tiên.
 
 ```python
 from modules.m01_quality import assess_quality, image_paths, read_rgb
@@ -149,7 +149,7 @@ for step in report["recommendations"]:
     print(step["target"], step["action"], step["reason"])
 ```
 
-Dùng `fast` để xem nhanh, `adaptive` để sàng lọc và `research` cho bản đồ, toàn khung và vùng lá. Đầu vào là RGB `uint8`, mặt nạ tùy chọn dạng logic. Không cần M2 để đo ban đầu. Bộ tham số đóng gói trong [cấu hình M1](configs/m01_quality.json). Không đưa nhãn bệnh vào API.
+M1 nhận RGB `uint8` và mặt nạ logic tùy chọn, không cần M2 hay nhãn bệnh. Dùng `fast` để xem nhanh, `adaptive` để sàng lọc và `research` để lập bản đồ toàn ảnh và vùng lá. Xem [cấu hình M1](configs/m01_quality.json).
 
 Chạy `python -m experiments.m01.run` để tạo báo cáo tại `outputs/m01/assessment/`. Khi đã có dữ liệu đối chứng, dùng `python tests/verify_m01.py` và `python tests/run_notebooks.py m01`. Xem [cách tái lập M1](docs/m01/EXPERIMENTS.md).
 
@@ -167,7 +167,7 @@ M2 gọi M1, giữ RGB gốc khi không đủ bằng chứng hiệu chỉnh và 
 
 ### Sử dụng M3
 
-Với `result` trả về từ M2 ở trên, giữ đúng ảnh sau Gamma và hai mặt nạ cùng nguồn.
+Lấy ảnh sau Gamma và cả hai mặt nạ từ `result` của M2.
 
 ```python
 from modules.m03_histogram import process_histogram
@@ -180,7 +180,7 @@ Trong 2.152 ảnh, M3 giữ nguyên 1.533 ảnh. Số ảnh có cảnh báo theo
 
 ### Sử dụng M4
 
-Sau khi có kết quả M3, dùng `python -m experiments.m04.restore_template` để dựng lại `data/template.png` từ đúng vùng hiệu chuẩn. Mẫu và ảnh được giữ cục bộ.
+Sau M3, chạy `python -m experiments.m04.restore_template` để dựng lại `data/template.png` từ vùng hiệu chuẩn. Mẫu và ảnh lưu cục bộ.
 
 ```python
 from modules.m04_spatial_filter import process_spatial
@@ -199,7 +199,7 @@ from modules.m05_frequency import process_frequency
 m05 = process_frequency(spatial["rgb"], out["leaf_mask"], out["lesion_mask"], spatial, mode="adaptive")
 ```
 
-M5 đo phổ, kiểm tra cặp đỉnh và chỉ chặn nhiễu tuần hoàn khi có đủ bằng chứng. Trên 560 ca giữ riêng có cài sóng, PSNR trung bình tăng 6,50 dB, còn cách giới hạn chọn lý tưởng 4,24 dB. M5 giữ nguyên 2.152 ảnh thật và chuyển 520 ca có cờ rà soát sang M6. [Đợt sàng lọc trực quan](docs/MODULE_05_ACCEPTANCE.md) đã hoàn tất với một người chấm. Kết quả nghiên cứu vẫn còn hạn chế. Xem [thực nghiệm](docs/m05/EXPERIMENTS.md), [ca thất bại](docs/m05/LIMITATIONS.md) và [cách đọc kết quả](docs/m05/INTEGRATION_GUIDE.md).
+M5 chỉ chặn nhiễu tuần hoàn khi phát hiện cặp đỉnh phù hợp. Trên 560 ca giữ riêng có cài sóng, PSNR trung bình tăng 6,50 dB, còn cách mức lý tưởng 4,24 dB. M5 giữ nguyên 2.152 ảnh thật và chuyển 520 ca cần rà soát sang M6. Xem [thực nghiệm](docs/m05/EXPERIMENTS.md), [ca thất bại](docs/m05/LIMITATIONS.md) và [cách đọc kết quả](docs/m05/INTEGRATION_GUIDE.md).
 
 ### Sử dụng M6–M7
 
@@ -219,12 +219,12 @@ M7 trả về dữ liệu PNG và ảnh đã giải mã để kiểm tra từng 
 ## Thực hành và kết quả
 
 1. [Khảo sát dữ liệu](notebooks/00_dataset_overview.ipynb) giới thiệu tập ảnh và các nhóm.
-2. [Đánh giá chất lượng](notebooks/01_image_quality.ipynb) trình bày tính tay, đối chứng, bản đồ, điều chỉnh trực tiếp và các trường hợp thất bại. Sổ dùng dữ liệu và bảng cục bộ để tránh chạy lại hàng nghìn biến thể.
-3. [Hiệu chỉnh quang học và vùng quan tâm](notebooks/02_point_piecewise.ipynb) đọc đầu vào tương thích. Các lệnh chạy lại M2 chỉ dành cho cây kết quả mới. Xem [hồ sơ M2](docs/MODULE_02_ACCEPTANCE.md).
-4. [Xử lý biểu đồ và chuẩn hóa thích ứng](notebooks/03_histogram.ipynb) trình bày ví dụ tính tay, khớp ảnh tham chiếu, xử lý cục bộ, điều chỉnh tương tác và đối chứng.
-5. [Lọc không gian và định vị](notebooks/04_spatial_filter.ipynb) minh họa tích chập, lọc tách, nhận diện nhiễu, định vị Cosine và thử tham số trực tiếp.
-6. [Lọc miền tần số](notebooks/05_frequency.ipynb) minh họa Fourier, sáu bộ lọc, dao động viền, chặn cặp đỉnh và kiểm tra an toàn.
-7. [Dò biên và làm nét](notebooks/06_edges.ipynb) trình bày kernel NumPy, đối chiếu OpenCV và mẫu ảnh thật.
+2. [Đánh giá chất lượng](notebooks/01_image_quality.ipynb) dùng bảng cục bộ để minh họa tính tay, đối chứng, bản đồ và các ca thất bại.
+3. [Hiệu chỉnh ánh sáng và ROI](notebooks/02_point_piecewise.ipynb) đọc kết quả có sẵn. Chỉ chạy lại M2 trong thư mục mới. Xem [hồ sơ M2](docs/MODULE_02_ACCEPTANCE.md).
+4. [Xử lý histogram](notebooks/03_histogram.ipynb) minh họa tính tay, khớp ảnh tham chiếu và chuẩn hóa cục bộ.
+5. [Lọc không gian và định vị](notebooks/04_spatial_filter.ipynb) minh họa tích chập, lọc tách, nhận diện nhiễu và định vị bằng cosine.
+6. [Lọc miền tần số](notebooks/05_frequency.ipynb) minh họa Fourier, sáu bộ lọc, dao động viền và chặn cặp đỉnh.
+7. [Dò biên và làm nét](notebooks/06_edges.ipynb) đối chiếu kernel NumPy với OpenCV trên ảnh thật.
 8. [Nén không mất dữ liệu](notebooks/07_compression.ipynb) đo PNG/JPEG, minh họa RLE và xác minh từng pixel.
 
 M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật và 116 mặt nạ cần kiểm tra. F1 mờ trên 2.112 biến thể đơn cũ đạt 0,9721. Độ nhạy nhiễu Gaussian ở chế độ thích ứng là 68,06% trên biến thể đơn mới. Độ nhạy chiếu sáng không đều đạt 58,19% trên toàn họ mới. Xem [giới hạn](docs/m01/LIMITATIONS.md) và [hướng dẫn chấm mù](docs/m01/ANNOTATION_GUIDELINE.md) trước khi diễn giải.
@@ -249,17 +249,17 @@ Chạy `python tests/run_notebooks.py m01` để kiểm tra sổ M1. Thay `m01` 
 
 | Phụ trách | Triển khai | Kiểm thử và báo cáo |
 | --- | --- | --- |
-| Thành viên 1 | M1–M3 · Đánh giá ảnh, hiệu chỉnh ánh sáng, tạo mặt nạ và chuẩn hóa histogram | Chọn ảnh tham chiếu, lập bảng chỉ số trước và sau hiệu chỉnh, mô tả dữ liệu đầu vào |
-| Thành viên 2 | M4–M5 · Định vị theo ảnh mẫu, lọc nhiễu trong miền không gian và miền tần số | Chọn ảnh mẫu, kiểm tra tọa độ, so sánh PSNR và minh họa ảnh hưởng của từng bộ lọc |
-| Thành viên 3 | M6–M7 · Làm nét, dò biên và nén không mất mát | So sánh đường biên, đo tỷ số nén, kiểm tra dữ liệu sau giải nén và tổng hợp kết quả cuối |
+| Thành viên 1 | M1–M3 · Đánh giá ảnh, hiệu chỉnh ánh sáng, tạo mặt nạ và chuẩn hóa histogram | Chọn ảnh tham chiếu, mô tả dữ liệu và so sánh chỉ số trước và sau hiệu chỉnh |
+| Thành viên 2 | M4–M5 · Định vị theo mẫu, lọc nhiễu trong miền không gian và tần số | Chọn mẫu, kiểm tra tọa độ, so sánh PSNR và minh họa từng bộ lọc |
+| Thành viên 3 | M6–M7 · Làm nét, dò biên và nén không mất mát | So sánh biên, đo tỷ số nén, kiểm tra dữ liệu sau giải nén và tổng hợp kết quả |
 
-Mỗi thành viên viết kiểm thử và phần báo cáo cho module mình phụ trách. Khi tích hợp, thành viên 1 chuẩn bị bộ ảnh thử đủ ba nhóm, thành viên 2 ghép các bước xử lý, thành viên 3 đối chiếu kết quả cuối với đầu vào. Cả nhóm cùng chạy thử trên ảnh mới và chuẩn bị vấn đáp về cả 7 module.
+Mỗi thành viên viết kiểm thử và báo cáo cho phần mình phụ trách. Khi tích hợp, thành viên 1 chuẩn bị ảnh của ba nhóm, thành viên 2 ghép các bước, thành viên 3 đối chiếu đầu ra. Cả nhóm thử ảnh mới và chuẩn bị vấn đáp M1–M7.
 
 Theo [đề cương môn học](https://drive.google.com/file/d/1syymwY2lAI--56JtrBDTkfwoUuhKSQj5/view), các notebook M6–M7 có bản tham chiếu NumPy và RLE để kiểm chứng với OpenCV. API trên ảnh lớn dùng thư viện tối ưu.
 
 ## Dữ liệu PlantVillage
 
-Bộ dữ liệu ba dạng trong nghiên cứu RGB ban đầu có **6.456 tệp JPG** thuộc ba dạng ảnh. Đây là số tệp tính trên cả ba dạng, không đại diện cho số lá riêng biệt.
+Bộ dữ liệu có **6.456 tệp JPG** tính cả ba phiên bản màu, xám và phân đoạn của mỗi ảnh.
 
 | Thư mục nhãn | Ảnh màu | Ảnh xám | Ảnh đã phân đoạn | Tổng |
 | --- | ---: | ---: | ---: | ---: |
@@ -268,15 +268,15 @@ Bộ dữ liệu ba dạng trong nghiên cứu RGB ban đầu có **6.456 tệp 
 | `Potato___healthy` | 152 | 152 | 152 | 456 |
 | **Tổng** | **2.152** | **2.152** | **2.152** | **6.456** |
 
-GitHub không chứa ảnh hoặc tệp ZIP. Sau khi clone, đặt ảnh theo mẫu `data/raw/<dạng ảnh>/<thư mục nhãn>/<tên tệp>`. Giữ nguyên ảnh gốc và ghi kết quả vào `outputs/`.
+Repo không kèm dữ liệu. Đặt ảnh gốc tại `data/raw/<dạng ảnh>/<thư mục nhãn>/<tên tệp>` và ghi kết quả vào `outputs/`.
 
-Để ghép ba phiên bản của cùng một ảnh, đối chiếu nhãn và tên tệp. Hai thư mục `color` và `grayscale` dùng tên `<tên ảnh>.JPG`, còn `segmented` dùng `<tên ảnh>_final_masked.jpg`.
+Ghép ảnh theo nhãn và tên tệp. `color` và `grayscale` dùng `<tên ảnh>.JPG`, còn `segmented` dùng `<tên ảnh>_final_masked.jpg`.
 
-Ảnh trong `grayscale` được lưu với ba kênh giống nhau. Khi cần ma trận xám 8 bit để đối chiếu với M1, dùng `cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)` để nhận mảng `uint8` kích thước 256 × 256.
+Ảnh `grayscale` có ba kênh giống nhau. Dùng `cv2.imread(str(path), cv2.IMREAD_GRAYSCALE)` để lấy ma trận `uint8` kích thước 256 × 256 khi đối chiếu với M1.
 
 ## Chuẩn bị môi trường
 
-Chạy các lệnh từ thư mục gốc của dự án. Nếu dùng Conda, tạo môi trường Python 3.11 một lần bằng [requirements/environment.yml](requirements/environment.yml). Conda sẽ cài các thư viện trong [requirements.txt](requirements.txt).
+Từ thư mục gốc, tạo môi trường Conda Python 3.11 theo [requirements/environment.yml](requirements/environment.yml). Conda tự cài các thư viện trong [requirements.txt](requirements.txt).
 
 ```bash
 conda env create -f requirements/environment.yml
