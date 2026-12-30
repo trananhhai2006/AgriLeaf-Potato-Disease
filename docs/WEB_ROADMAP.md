@@ -1,20 +1,12 @@
-# Đề xuất mở rộng Web cho AgriLeaf (tùy chọn demo giảng viên)
+# AgriLeaf trên web
 
-Trạng thái: **BACKLOG / CHƯA TRIỂN KHAI**. Đồ án hiện tại đã đủ công cụ chạy ngoại tuyến (`live_demo.py`, `main_pipeline.py`, HTML gallery cục bộ). Hai đề xuất dưới đây chỉ nên triển khai khi cần gửi link trực tuyến cho giảng viên hoặc gom nhãn từ nhiều thành viên.
+Đã hoàn thành [demo web](../README.md#demo-web) và chuẩn bị [cấu hình Cloudflare](../README.md#cloudflare). Công cụ gán nhãn nhiều người vẫn là đề xuất.
 
-## Đề xuất 1 · Web Demo Upload ảnh cho giảng viên
+## 1 · Demo xử lý ảnh M1–M7
 
-- **Mục tiêu:** Cho phép giảng viên/người chấm tự upload ảnh lá khoai tây trên trình duyệt và điều chỉnh tham số M1–M7 mà không cần cài Python/Tkinter.
-- **Hướng kỹ thuật gọn nhẹ:** Dùng **Streamlit** (hoặc **Gradio**) làm lớp giao diện mỏng gọi lại API sẵn có trong `main_pipeline.py` (không sửa thuật toán gốc, không dựng fullstack React/FastAPI).
-- **Tính năng tối thiểu (MVP):**
-  1. Upload 1 ảnh PNG/JPEG (tối thiểu 8×8, kiểm tra dung lượng).
-  2. Thanh trượt tham số chính: `gamma`, khoảng ROI `low/high`, `kernel/sigma` (M4), họ bộ lọc/`order`/`d0` (M5), ngưỡng Canny `low/high` (M6).
-  3. Hiển thị đối chiếu từng bước (M1 metrics, M2 ROI, M3 histogram/CDF, M4 vị trí & PSNR, M5 phổ & ringing, M6 6 toán tử biên, M7 kích thước & `Cr`/`Dr` cùng kết quả `verified_planes`).
-  4. Tải xuống `metrics.json`, `03_cdf.csv` và archive `ALF` đã kiểm chứng.
-- **Tiêu chí hoàn tất:**
-  - Chạy cục bộ sạch từ `requirements-web.txt` (tách riêng để không làm nặng CI).
-  - Không thay đổi kết quả số học so với `main_pipeline.py`.
-  - Xóa thư mục tạm sau phiên xử lý, không lưu ảnh upload lên Git.
+Giảng viên có thể tải ảnh từ trình duyệt, thay đổi tham số, đối chiếu từng bước và xuất ảnh, bảng số liệu cùng tệp ALF2. [Máy chủ Flask](../web_demo.py) gọi lại pipeline của CLI. Bản desktop và các notebook nghiên cứu vẫn hoạt động độc lập.
+
+[Bộ kiểm thử web](../tests/test_web_demo.py) kiểm tra đầu vào, dọn tệp tạm và đối chiếu từng ảnh đầu ra với CLI. Khi so sánh ảnh lớn, hãy dùng cùng kích thước đầu vào vì web thu nhỏ cạnh dài xuống tối đa 1.024 px.
 
 ## Đề xuất 2 · Công cụ gán nhãn đa người đánh giá (M1 / M2 / M5)
 

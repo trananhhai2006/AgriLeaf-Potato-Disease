@@ -254,3 +254,8 @@ __marimo__/
 *.bak
 /fast.xml
 /summary.txt
+
+# Cloudflare local build state and secrets
+/.wrangler/
+/.dev.vars*
+/node_modules/

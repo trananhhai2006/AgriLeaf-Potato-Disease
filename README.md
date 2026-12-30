@@ -2,26 +2,65 @@
 
 # AgriLeaf · Xử lý ảnh lá khoai tây
 
-**CSE456 · Nhóm 01** · [Các mốc nghiên cứu](CHECKLIST.md) · [Kết quả và giới hạn](docs/GROUP01_RESULTS.md) · [Hướng dẫn demo có dữ liệu](docs/DEMO_GUIDE.md)
+**CSE456 · Nhóm 01** · [Demo web](#demo-web) · [Cloudflare](#cloudflare) · [Kiểm thử](#kiểm-thử) · [Tiến độ](CHECKLIST.md) · [Kết quả và giới hạn](docs/GROUP01_RESULTS.md)
 
-AgriLeaf đo chất lượng ảnh lá khoai tây, khảo sát hiệu chỉnh ánh sáng và lọc nhiễu, rồi kiểm tra khả năng khôi phục dữ liệu sau nén. Mặt nạ và hộp mẫu hỗ trợ quan sát. Chưa có nhãn chuyên gia để đánh giá chẩn đoán bệnh.
+AgriLeaf cho phép bạn đưa một ảnh lá khoai tây qua **bảy bước xử lý ảnh số**, so sánh kết quả với ảnh gốc và kiểm tra dữ liệu sau giải nén. Bạn có thể thử các mức Gamma, thay đổi bộ lọc và xem chi tiết nào còn giữ được trên lá.
 
-**Kho công khai** chứa mã, cấu hình, kiểm thử và tài liệu. **Gói giao bài riêng** có thêm bốn JPG, tài sản tham chiếu, bốn bộ đầu ra và báo cáo. Clone GitHub không tải dataset, tệp nộp, metadata thành viên hoặc bằng chứng lịch sử. Có thể chạy kiểm thử tổng hợp ngay sau cài đặt.
+**Phạm vi đồ án.** Các mặt nạ và khung định vị hỗ trợ quan sát. Nhãn Đốm vòng, Mốc sương và Lá khỏe đến từ PlantVillage và dùng để chọn mẫu. AgriLeaf chưa có chức năng chẩn đoán bệnh.
 
-## Chạy nhanh với Python 3.11
+## Demo web
 
-Từ gốc dự án, tạo môi trường bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trong PowerShell hoặc `source .venv/bin/activate` trên Linux. Dùng Python thường để giữ các phép assert.
+Từ thư mục gốc của repo, tạo môi trường với Python 3.11 bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trong PowerShell hoặc `source .venv/bin/activate` trên Linux và macOS.
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-web.txt
+python web_demo.py
+```
+
+Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flask gọi trực tiếp [main_pipeline.py](main_pipeline.py). Bạn có thể thử ngay với ảnh riêng mà không cần tải bộ dữ liệu.
+
+1. **Chọn ảnh.** Kéo thả một JPG hoặc PNG tĩnh, tối thiểu 8 × 8 px, tối đa 8 MB và 24 megapixel. Nếu cạnh dài vượt 1.024 px, web thu nhỏ theo tỷ lệ trước khi xử lý.
+2. **So sánh.** Chọn M1–M7 rồi dùng **Song song** hoặc **Kéo trượt**. Ở M2, thử tăng ngưỡng trên của ROI từ 78 lên 130 và chọn **Áp dụng tham số** để quan sát vùng màu cam. Vùng này có thể bao gồm cả nền.
+3. **Xem số liệu.** M3 hiển thị histogram và CDF. M4 so sánh PSNR trên nhiễu mô phỏng. M5 cho xem phổ tần số. M6 hiển thị sáu bản đồ biên. M7 kiểm chứng từng pixel của ảnh xám đã xử lý, mặt nạ ROI và biên Canny.
+4. **Xuất kết quả.** Tải ảnh PNG đang xem, `metrics.json`, `metrics.csv`, `03_cdf.csv` hoặc `07_archive.bin` (ALF2). Máy chủ xóa thư mục tạm sau mỗi lượt xử lý.
+
+**Ảnh mẫu tùy chọn.** Đặt các tệp `healthy.jpg`, `early.jpg` và `late.jpg` trong `data/web_samples/`. Nếu thiếu một mẫu, web tìm JPG trong thư mục lớp tương ứng ở `data/raw/color/`. Chỉ dùng ảnh bạn được phép chia sẻ. Bản clone công khai không kèm ảnh, dữ liệu riêng hay tài nguyên tham chiếu M3 và M4. Xem [cách khôi phục](#khôi-phục-tài-nguyên-riêng).
+
+## Cloudflare
+
+Ứng dụng dùng [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) để triển khai [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/) từ GitHub. Flask và OpenCV chạy trong container Linux. Đưa riêng thư mục `web/` lên Pages sẽ thiếu máy chủ xử lý ảnh.
+
+**Cần gói Workers Paid.** Kiểm tra [giá và hạn mức Containers](https://developers.cloudflare.com/containers/platform/pricing/) trước khi triển khai. Người truy cập có thể gửi ảnh đến máy chủ và phát sinh chi phí sử dụng.
+
+Trong **Workers & Pages → Create application → GitHub**, chọn `trananhhai2006/AgriLeaf-Potato-Disease` rồi nhập các giá trị sau.
+
+| Cài đặt | Giá trị |
+|---|---|
+| Worker name | `agrileaf-potato-disease` |
+| Production branch | `main` |
+| Root directory | Thư mục gốc của repo (`/`) |
+| Build command | Để trống |
+| Deploy command | `npx --yes wrangler@4.177.0 deploy` |
+
+Chọn **Save and Deploy**. Lần đầu có thể mất vài phút để Cloudflare chuẩn bị container. Mở URL `workers.dev`, chọn ảnh trên máy và kiểm tra M7 báo **Giải nén khớp 3/3 mảng**. Các lần push tiếp theo lên nhánh sản xuất sẽ kích hoạt triển khai mới khi tích hợp Git đang bật.
+
+[Worker](cloudflare/worker.mjs) chuyển yêu cầu tới một phiên AgriLeaf dùng chung, đặt thời gian nghỉ sau 2 phút không hoạt động. [Dockerfile](Dockerfile) chạy Gunicorn trên cổng 8080. [Cấu hình đóng gói](.dockerignore) loại bỏ `data/`, `outputs/` và tài liệu riêng. Bản Cloudflare nhận ảnh người dùng tải lên, bỏ qua khớp CDF khi thiếu tham chiếu và báo thiếu mẫu định vị ở M4. Nếu máy chủ đang bận, chờ lượt xử lý hiện tại kết thúc rồi thử lại.
+
+## Kiểm thử
+
+Cài môi trường đầy đủ để chạy các notebook và kiểm thử. Dùng Python thường để giữ các phép assert.
+
+```bash
+python -m pip install -r requirements.txt -r requirements-web.txt
 python -m pip check
 python main_pipeline.py --help
+python -m pytest -q -ra tests/test_web_demo.py
 python -m pytest -q -ra tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
 python verify_whitebox.py
 python verify_compression.py
 ```
 
-Bộ nhanh gồm 71 test. [White-box](docs/WHITEBOX_VALIDATION.md) đối chiếu 96 phép kiểm. Trên clone sạch, bộ nén sinh năm ca, thử Huffman và LZW rồi dùng [bộ đọc độc lập](validation/reader.py) để đối chiếu 30 mảng và kiểm 12 đầu vào không hợp lệ. Nếu có `outputs/*/07_archive.bin`, chương trình còn đọc các mặt phẳng PNG tương ứng. Xem `outputs/whitebox/results.csv` và `outputs/compression/benchmark.json`. Chọn `--out` mới nếu cần giữ kết quả cũ.
+[Kiểm thử web](tests/test_web_demo.py) đối chiếu ảnh, số liệu, CSV và tệp nén với CLI trên cùng đầu vào và tham số, bỏ qua thời gian thực thi. Bộ nhanh của pipeline gồm 71 test. [White-box](docs/WHITEBOX_VALIDATION.md) đối chiếu 96 phép kiểm. Trên clone sạch, bộ nén sinh năm ca, thử Huffman và LZW rồi dùng [bộ đọc độc lập](validation/reader.py) để đối chiếu 30 mảng và kiểm 12 đầu vào không hợp lệ. Nếu có `outputs/*/07_archive.bin`, chương trình còn đọc các mặt phẳng PNG tương ứng. Xem `outputs/whitebox/results.csv` và `outputs/compression/benchmark.json`. Chọn `--out` mới nếu cần giữ kết quả cũ.
 
 Dùng `python -m pytest -q -ra` để chạy toàn bộ. Sáu ca lịch sử trong ba tệp M4 và M5 cần hồ sơ đúng phiên bản. Xem lý do skip trước khi so sánh với kết quả trên máy có dữ liệu.
 
@@ -67,13 +106,15 @@ Các API, notebook và số liệu sau thuộc quy trình RGB trước đó. Ví
 
 | Mã | Phạm vi | Trạng thái |
 |---|---|---|
-| M1 | Image Quality Assessment – Đánh giá chất lượng ảnh | Nghiệm thu kỹ thuật, 0/260 phiếu độc lập |
-| M2 | Optical Correction & Lesion Segmentation – Hiệu chỉnh quang học và khoanh vùng nghi tổn thương | Nghiệm thu kỹ thuật 2.0, chờ gán nhãn tổn thương |
-| M3 | Histogram Processing – Xử lý biểu đồ mức xám | Thuật toán 2.0 đã nghiệm thu kỹ thuật, 518 ảnh chờ rà soát |
-| M4 | Spatial Filtering & Template Matching – Lọc không gian và định vị mẫu | Nghiệm thu kỹ thuật 2.0, chờ rà soát ảnh thật |
-| M5 | Adaptive Frequency Domain Processing – Lọc thích ứng miền tần số | Đạt kỹ thuật, nghiên cứu đạt một phần, chờ rà soát ảnh thật |
-| M6 | Edge & Sharpening – Dò biên và làm nét | Đối chiếu NumPy/OpenCV trên mẫu 36 ảnh; chưa có nhãn biên độc lập |
-| M7 | Compression – Nén ảnh | PNG khớp pixel; đã đo tỷ số trên mẫu 36 ảnh |
+| M1 | Đánh giá chất lượng ảnh | Đã chấm mù 260/260 ảnh |
+| M2 | Hiệu chỉnh ánh sáng và khoanh vùng nghi tổn thương | Đã xem 150/150 ảnh, còn thiếu mặt nạ tổn thương do chuyên gia vẽ |
+| M3 | Xử lý histogram | Đã rà soát cùng M4 trên tập kế thừa 520/520 ca |
+| M4 | Lọc không gian và định vị mẫu | Đã rà soát 520/520 ca, còn hai ca chưa rõ |
+| M5 | Lọc thích ứng trong miền tần số | Đã xem 1.019/1.019 ca, có hai ca cần chuyên gia xem xét |
+| M6 | Dò biên và làm nét | Đã đối chiếu NumPy với OpenCV trên 36 ảnh, còn thiếu nhãn biên độc lập |
+| M7 | Nén ảnh | Đã đo tỷ số nén PNG và xác minh khớp pixel trên mẫu 36 ảnh |
+
+Một người đã thực hiện các lượt [rà soát M1–M4](docs/HUMAN_BATCH_REVIEW_2026_12_29.md) và [M5](docs/MODULE_05_ACCEPTANCE.md). Các con số phản ánh số ảnh đã xem. Cần thêm người chấm độc lập để đo mức độ đồng thuận.
 
 ## Sử dụng M1
 
@@ -123,7 +164,7 @@ out = process_histogram(result["rgb"], result["leaf_mask"], result["lesion_mask"
 print(out["method"], out["review_required"], out["decision"])
 ```
 
-M3 dùng chính sách thích ứng 2.0. Trong 2.152 ảnh, 1.533 ảnh giữ nguyên, 377 ảnh khớp độ sáng, 120 ảnh dịch sáng theo vùng, 115 ảnh dùng CLAHE và 7 ảnh cân bằng toàn khung. Cả 518 ca rà soát đều giữ nguyên. Số ảnh có cảnh báo theo ngưỡng cũ giảm từ 307 xuống 243. Trên 825 biến thể giữ riêng từ 25 nguồn, PSNR trung bình đạt 19,151 dB so với 19,025 dB khi giữ nguyên và 19,086 dB ở V1. Bóng cục bộ còn kém hơn giữ nguyên. Kiểm chứng ảnh thực tế đang chờ người đánh giá. Xem [kết quả và cách tái lập](docs/m03/EXPERIMENTS.md) và [hợp đồng M4](docs/m03/INTEGRATION_GUIDE.md).
+M3 dùng chính sách thích ứng 2.0. Trong 2.152 ảnh, 1.533 ảnh giữ nguyên, 377 ảnh khớp độ sáng, 120 ảnh dịch sáng theo vùng, 115 ảnh dùng CLAHE và 7 ảnh cân bằng toàn khung. Cả 518 ca rà soát đều giữ nguyên. Số ảnh có cảnh báo theo ngưỡng cũ giảm từ 307 xuống 243. Trên 825 biến thể giữ riêng từ 25 nguồn, PSNR trung bình đạt 19,151 dB so với 19,025 dB khi giữ nguyên và 19,086 dB ở V1. Bóng cục bộ còn kém hơn giữ nguyên. Một người đã rà soát tập kế thừa chung của M3 và M4. Xem [kết quả và cách tái lập](docs/m03/EXPERIMENTS.md) và [hợp đồng M4](docs/m03/INTEGRATION_GUIDE.md).
 
 ## Sử dụng M4
 
@@ -146,7 +187,7 @@ from modules.m05_frequency import process_frequency
 m05 = process_frequency(spatial["rgb"], out["leaf_mask"], out["lesion_mask"], spatial, mode="adaptive")
 ```
 
-M5 đo phổ, kiểm tra cặp đỉnh và chỉ chặn nhiễu tuần hoàn khi có đủ bằng chứng. Trên 560 ca giữ riêng có cài sóng, PSNR trung bình tăng 6,50 dB, còn cách giới hạn chọn lý tưởng 4,24 dB. M5 giữ nguyên 2.152 ảnh thật và chuyển 520 ca chờ rà soát sang M6. Có thể tạo [gallery rà soát ảnh thật](docs/MODULE_05_ACCEPTANCE.md#rà-soát-trực-quan-ảnh-thật); nghiên cứu vẫn một phần và cần người đánh giá. Xem [thực nghiệm](docs/m05/EXPERIMENTS.md), [ca thất bại](docs/m05/LIMITATIONS.md) và [cách đọc kết quả](docs/m05/INTEGRATION_GUIDE.md).
+M5 đo phổ, kiểm tra cặp đỉnh và chỉ chặn nhiễu tuần hoàn khi có đủ bằng chứng. Trên 560 ca giữ riêng có cài sóng, PSNR trung bình tăng 6,50 dB, còn cách giới hạn chọn lý tưởng 4,24 dB. M5 giữ nguyên 2.152 ảnh thật và chuyển 520 ca có cờ rà soát sang M6. [Đợt sàng lọc trực quan](docs/MODULE_05_ACCEPTANCE.md) đã hoàn tất với một người chấm. Kết quả nghiên cứu vẫn còn hạn chế. Xem [thực nghiệm](docs/m05/EXPERIMENTS.md), [ca thất bại](docs/m05/LIMITATIONS.md) và [cách đọc kết quả](docs/m05/INTEGRATION_GUIDE.md).
 
 ## Sử dụng M6–M7
 
@@ -190,6 +231,8 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 
 | Đường dẫn | Vai trò |
 |---|---|
+| `web_demo.py`, `web/` | Máy chủ Flask, giao diện so sánh ảnh và xuất kết quả |
+| `wrangler.jsonc`, `cloudflare/worker.mjs`, `Dockerfile` | Cấu hình Cloudflare và môi trường Python cho bản web |
 | `modules/m01_quality.py` | API chính thức và tên tương thích cần cho M2 |
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |

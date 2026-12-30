@@ -23,9 +23,9 @@
 - [x] **M7 · Nén PNG không mất dữ liệu** vòng giải mã khớp pixel; mẫu 36 ảnh có tỷ số RGB thô/PNG gộp 1,575 và PNG/JPG nguồn trung bình 6,908. [Notebook và nghiệm thu kỹ thuật](docs/MODULE_07_ACCEPTANCE.md).
 - [x] **M6–M7 · Rà soát trực quan mẫu đại diện (`3/3` ảnh đại diện 3 lớp, 2026-12-29)**. [Kết quả](docs/MODULE_06_ACCEPTANCE.md#rà-soát-trực-quan-mẫu-đại-diện-2026-12-29) ghi `2 edge_review` (biên Canny còn lẫn nền hạt) và `1 ok_keep_sharpen_off`; **tiếp tục giữ tắt làm nét** trên ảnh thật. Chưa có nhãn biên độc lập để chấm precision/recall.
 
-## Đề xuất mở rộng (tùy chọn khi demo giảng viên trực tuyến)
+## Demo web và hướng mở rộng
 
-Lưu chi tiết tại [docs/WEB_ROADMAP.md](docs/WEB_ROADMAP.md):
+Xem [hướng dẫn chạy và triển khai](README.md#demo-web) cùng [kế hoạch mở rộng](docs/WEB_ROADMAP.md).
 
-- [ ] **Đề xuất 1 · Web demo upload ảnh cho giảng viên** (Streamlit/Gradio gọi thẳng `main_pipeline.py`, không thay thế `live_demo.py`).
+- [x] **Demo web M1–M7**. Flask gọi `main_pipeline.py`, hỗ trợ tải ảnh, chỉnh tham số, so sánh và xuất kết quả. Bản desktop vẫn chạy bằng `live_demo.py`.
 - [ ] **Đề xuất 2 · Hệ thống gán nhãn đa người đánh giá** cho M1/M2/M5 (lưu tập trung CSV/DB, tính độ đồng thuận liên người chấm thay cho `localStorage`).

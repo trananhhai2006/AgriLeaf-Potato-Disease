@@ -1,0 +1,126 @@
+"""Local demo smoke and parity tests. No private images or downloads required."""
+
+import base64
+import io
+import json
+import tempfile
+
+import numpy as np
+import pytest
+from PIL import Image
+
+import main_pipeline
+
+pytest.importorskip("flask")
+import web_demo as web
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(web, "DATA", tmp_path / "data")
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    with web.app.test_client() as client:
+        yield client
+    assert not list(tmp_path.glob("agrileaf-web-*"))
+
+
+def photo(size=(36, 47), fmt="PNG"):
+    buf = io.BytesIO()
+    pixels = np.random.default_rng(712).integers(0, 256, (*size, 3), dtype=np.uint8)
+    Image.fromarray(pixels).save(buf, fmt)
+    return buf.getvalue()
+
+
+def test_upload_matches_cli(client, tmp_path):
+    raw = photo()
+    params = {
+        "gamma": "0.7", "low": "45", "high": "123", "kernel": "3", "sigma": "0.9",
+        "family": "butterworth", "order": "3", "d0": "0.28", "amount": "0.25",
+        "canny-low": "22", "canny-high": "110",
+    }
+    response = client.post("/api/process", data={
+        "image": (io.BytesIO(raw), "../ảnh lá.png"), **params,
+    })
+    assert response.status_code == 200
+    data = response.get_json()
+    assert data["size"] == [47, 36]
+    assert not list(tmp_path.glob("agrileaf-web-*"))
+    src, out = tmp_path / "input.png", tmp_path / "cli"
+    src.write_bytes(raw)
+    args = ["--input", str(src), "--output", str(out)]
+    for key, value in params.items():
+        args.extend(["--" + key, value])
+    main_pipeline.run(main_pipeline.parse(args))
+    expected = json.loads((out / "metrics.json").read_text("utf8"))
+    actual = json.loads(base64.b64decode(data["files"]["metrics.json"]))
+    # Wall time naturally differs between executions.
+    for report in (expected, actual):
+        del report["M4"]["timing"]
+    assert actual == expected
+    assert actual["M7"]["verified_planes"] == 3
+    for filename in ("metrics.csv", "03_cdf.csv", "07_archive.bin"):
+        assert base64.b64decode(data["files"][filename]) == (out / filename).read_bytes()
+    for name in web.VIEWS:
+        assert base64.b64decode(data["images"][name]) == (out / (name + ".png")).read_bytes()
+    for counts in data["histograms"].values():
+        assert len(counts) == 256 and sum(counts) == 47 * 36
+
+
+def test_hosted_interface_and_readiness(client, monkeypatch):
+    monkeypatch.setitem(web.app.config, "HOSTED", True)
+    assert client.get("/health").status_code == 204
+    page = client.get("/").get_data(as_text=True)
+    assert "Ảnh được gửi đến máy chủ" in page
+    assert "Xử lý cục bộ" not in page
+    assert "data-sample=" not in page
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/", headers={"Host": "invalid.example"}).status_code == 400
+
+
+def test_local_samples_optional(client):
+    response = client.get("/")
+    assert response.status_code == 200 and b"data-sample=" not in response.data
+    assert client.get("/sample/healthy").status_code == 404
+    folder = web.DATA / "web_samples"
+    folder.mkdir(parents=True)
+    raw = photo((8, 8), "JPEG")
+    (folder / "healthy.jpg").write_bytes(raw)
+    assert b'data-sample="healthy"' in client.get("/").data
+    with client.get("/sample/healthy") as response:
+        assert response.data == raw
+    assert client.post("/api/process", data={"sample": "healthy"}).status_code == 200
+
+
+def test_resize_is_explicit_and_keeps_aspect_ratio(client):
+    image = io.BytesIO(photo((24, 1536)))
+    res = client.post("/api/process", data={"image": (image, "long.png")})
+    data = res.get_json()
+    assert data["original"] == [1536, 24] and data["size"] == [1024, 16]
+
+
+@pytest.mark.parametrize("params", [
+    {"gamma": "nan"}, {"kernel": "4"}, {"low": "23", "high": "23"},
+    {"family": "unknown"}, {"canny-low": "200", "canny-high": "100"},
+])
+def test_reject_invalid_controls(client, params):
+    data = {"image": (io.BytesIO(photo()), "leaf.png"), **params}
+    response = client.post("/api/process", data=data)
+    assert response.status_code == 400 and response.get_json()["error"]
+
+
+def test_reject_bad_uploads(client):
+    assert client.post("/api/process", data={"sample": "missing"}).status_code == 400
+    for raw, code in [(b"bad", 400), (photo((7, 10)), 400), (bytes(web.MAX_BYTES + 1), 413)]:
+        response = client.post("/api/process", data={"image": (io.BytesIO(raw), "leaf.jpg")})
+        assert response.status_code == code and response.get_json()["error"]
+
+
+def test_cleanup_on_failure(client, monkeypatch):
+    def fail(args, timings):
+        assert args.input.is_file()
+        raise ValueError("bad configuration")
+
+    monkeypatch.setattr(main_pipeline, "run", fail)
+    res = client.post("/api/process", data={"image": (io.BytesIO(photo()), "leaf.png")})
+    assert res.status_code == 422
+    assert not web.processing.locked()

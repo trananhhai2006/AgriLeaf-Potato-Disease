@@ -8,6 +8,34 @@ permissions:
   contents: read
 
 jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the public image without research data
+        run: docker build -t agrileaf-web .
+      - name: Exercise Gunicorn and all seven stages
+        run: |
+          docker run -d --name lab -p 127.0.0.1:8080:8080 agrileaf-web
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 2 http://127.0.0.1:8080/health
+          curl -fsS http://127.0.0.1:8080/ | grep -q "Xử lý trên máy chủ"
+          docker exec lab python -c 'from PIL import Image; import sys; Image.new("RGB", (32, 32), "green").save(sys.stdout.buffer, "PNG")' > leaf.png
+          curl -fsS -F image=@leaf.png http://127.0.0.1:8080/api/process > result.json
+          python - <<'PY'
+          import base64, json
+          with open("result.json") as f:
+              result = json.load(f)
+          report = json.loads(base64.b64decode(result["files"]["metrics.json"]))
+          assert report["M7"]["verified_planes"] == 3
+          assert report["M3"]["reference"] == "missing_identity"
+          assert report["location"]["status"] == "missing_template"
+          PY
+      - if: failure()
+        run: docker logs lab
+
   fast:
     strategy:
       fail-fast: false

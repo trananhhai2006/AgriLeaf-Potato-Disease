@@ -1,0 +1,168 @@
+{% from "icons.html" import icon, sprite %}
+{% macro slider(key, label, step, value) %}
+  <div class="slider">
+    <label for="{{ key }}">{{ label }}<output for="{{ key }}"></output></label>
+    <input type="range" name="{{ key }}" id="{{ key }}" min="{{ bounds[key][1] }}" max="{{ bounds[key][2] }}" step="{{ step }}" value="{{ value }}">
+  </div>
+{% endmacro %}
+{% macro group(id, label) %}
+  <details id="group-{{ id }}" name="params" {{ 'open' if id == 2 }}>
+    <summary><span class="module">M{{ id }}</span>{{ label }}{{ icon('down',16) }}</summary>
+    <div class="controls">{{ caller() }}</div>
+  </details>
+{% endmacro %}
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#107754">
+  <title>AgriLeaf · Xử lý ảnh lá khoai tây</title>
+  <link rel="icon" href="/static/leaf.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+{{ sprite() }}
+<header>
+  <div class="container bar">
+    <div class="brand"><img src="/static/leaf.svg" alt="" width="37" height="37">AgriLeaf</div>
+    <div class="course">CSE456 <span>·</span> Nhóm 01</div>
+    <div class="spacer"></div>
+    <button class="help" id="help" aria-label="Hướng dẫn">{{ icon('help',19) }}<span>Hướng dẫn</span></button>
+    <div class="exports">
+      <button class="primary" id="export" aria-expanded="false" aria-controls="menu" disabled>{{ icon('download') }} Xuất kết quả {{ icon('down',15) }}</button>
+      <div id="menu" hidden>
+        <strong>Tải xuống</strong>
+        {% for key, title, ext in [('view','Ảnh đang xem','PNG'),('metrics.json','Kết quả chi tiết','JSON'),('metrics.csv','Chỉ số từng bước','CSV'),('03_cdf.csv','Bảng CDF','CSV'),('07_archive.bin','Tệp nén ALF2','BIN')] %}
+          <button data-save="{{ key }}">{{ icon('image' if key=='view' else 'file',16) }}{{ title }} <small>{{ ext }}</small></button>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</header>
+<main class="container">
+  <div class="intro">
+    <h1>Xử lý ảnh lá khoai tây</h1>
+    <div class="status" role="status">
+      <span id="state"></span>
+      <span id="timing" hidden>{{ icon('clock',15) }}<span></span></span>
+    </div>
+  </div>
+  <div id="error" role="alert" hidden><span></span><button aria-label="Đóng thông báo">{{ icon("close") }}</button></div>
+  <div class="layout">
+    <section class="card input-panel">
+      <h2>{{ icon('image',20) }}Ảnh đầu vào</h2>
+      <input type="file" id="file" accept="image/jpeg,image/png" hidden>
+      <button class="drop" id="drop">
+        {{ icon('upload',28) }}
+        <span>Kéo thả hoặc <strong>chọn ảnh</strong></span>
+        <small>JPG, PNG · Tối đa 8 MB</small>
+        {% if config.HOSTED %}<small>Ảnh được gửi đến máy chủ để xử lý.</small>{% endif %}
+      </button>
+      {% if samples %}
+      <h3>Ảnh mẫu</h3>
+      <div class="samples">
+        {% for key, label in samples.items() %}
+        <button data-sample="{{ key }}" aria-pressed="false">
+          <span><img src="/sample/{{ key }}" alt=""><i>{{ icon('check',13) }}</i></span>
+          {{ label }}
+        </button>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </section>
+    <form id="settings" class="card">
+      <div class="row">
+        <h2>{{ icon('sliders',20) }}Tham số</h2>
+        <button id="reset-controls" type="button">{{ icon('reset',15) }}Đặt lại</button>
+      </div>
+      {% call group(2, "Hiệu chỉnh ảnh") %}
+        {{ slider('gamma', 'Gamma (γ)', 0.05, 1) }}
+        <div class="interval">
+          <div>Ngưỡng ROI <output id="roi"></output></div>
+          <div class="dual">
+            <input type="range" name="low" id="low" min="0" max="255" value="33" aria-label="Ngưỡng dưới ROI">
+            <input type="range" name="high" id="high" min="0" max="255" value="78" aria-label="Ngưỡng trên ROI">
+          </div>
+        </div>
+      {% endcall %}
+      {% call group(4, "Lọc không gian") %}
+        {{ slider('kernel', 'Kích thước bộ lọc', 2, 5) }}
+        {{ slider('sigma', 'Sigma (σ)', 0.1, 1) }}
+      {% endcall %}
+      {% call group(5, "Lọc tần số") %}
+        <label class="select-label" for="family">Bộ lọc thông thấp</label>
+        <select id="family" name="family">
+          <option value="gaussian">Gaussian</option>
+          <option value="ideal">Lý tưởng</option>
+          <option value="butterworth">Butterworth</option>
+        </select>
+        {{ slider('d0', 'Tần số cắt (D₀)', 0.01, 0.18) }}
+        {{ slider('order', 'Bậc Butterworth', 1, 2) }}
+      {% endcall %}
+      {% call group(6, "Dò biên và làm nét") %}
+        {{ slider('canny-low', 'Ngưỡng Canny thấp', 1, 50) }}
+        {{ slider('canny-high', 'Ngưỡng Canny cao', 1, 150) }}
+        {{ slider('amount', 'Mức làm nét', 0.05, 0.5) }}
+      {% endcall %}
+      <button class="primary" id="apply" disabled>{{ icon('play',16) }} <span>Áp dụng tham số</span></button>
+    </form>
+    <div class="results">
+      <nav id="stages" aria-label="Các bước xử lý" class="card">
+        {% for name, short in [('Chất lượng','Đo ảnh'),('Hiệu chỉnh','Gamma'),('Histogram','Biểu đồ'),('Lọc không gian','Lọc'),('Lọc tần số','FFT'),('Dò biên','Biên'),('Nén ảnh','Nén')] %}
+          <button data-stage="{{ loop.index }}" aria-label="M{{ loop.index }} {{ name }}">
+            <b>M{{ loop.index }}</b><span>{{ name }}</span><span class="short">{{ short }}</span>
+          </button>
+        {% endfor %}
+      </nav>
+      <section id="viewer" class="card" aria-label="So sánh ảnh">
+        <div class="toolbar">
+          <div class="filename">{{ icon('image') }}<strong id="filename">Chưa chọn ảnh</strong><span id="size"></span></div>
+          <div class="modes">
+            <button data-mode="pair" aria-pressed="true" title="Đặt hai ảnh cạnh nhau">{{ icon('columns',16) }}Song song</button>
+            <button data-mode="wipe" aria-pressed="false" title="Kéo để so sánh">{{ icon('compare',16) }}Kéo trượt</button>
+          </div>
+          <a class="jump" href="#settings">{{ icon('sliders',16) }}Tham số</a>
+          <button id="expand" aria-label="Phóng to" title="Phóng to">{{ icon('expand',19) }}</button>
+        </div>
+        <div class="empty" id="empty">
+          {{ icon('image',42) }}<strong>Chọn ảnh để bắt đầu</strong>
+          <span>So sánh ảnh gốc với từng bước xử lý từ M1 đến M7.</span>
+        </div>
+        <div id="compare" hidden>
+          <div class="pane before"><img id="before" alt="Ảnh gốc"><span class="tag">Ảnh gốc</span></div>
+          <div class="pane after"><img id="after" alt="Ảnh kết quả"><span class="tag" id="tag"></span></div>
+          <div class="handle">{{ icon('move',20) }}</div>
+          <input type="range" min="0" max="100" value="50" aria-label="Vị trí đường so sánh" id="wipe">
+        </div>
+        <div class="views" id="views" hidden>
+          <label for="variant">Hiển thị</label><select id="variant"></select>
+          <button id="save-view" aria-label="Tải ảnh kết quả PNG" title="Tải ảnh kết quả PNG">{{ icon("download",17) }}Tải ảnh</button>
+        </div>
+        <div id="loading" hidden><div class="spinner"></div><strong>Đang xử lý ảnh…</strong></div>
+      </section>
+      <section class="card details" id="analysis" hidden>
+        <div class="row"><h2>{{ icon('chart',20) }}<span id="analysis-title"></span></h2><span class="module" id="metric-stage"></span></div>
+        <dl class="stats" id="stats"></dl>
+        <div id="detail"></div>
+      </section>
+    </div>
+  </div>
+  <footer>
+    <span>{{ icon('disk',16) }} {{ 'Xử lý trên máy chủ AgriLeaf' if config.HOSTED else 'Xử lý cục bộ trên máy của bạn' }}</span>
+    <span>Kết quả chỉ hỗ trợ quan sát, không dùng để chẩn đoán bệnh.</span>
+  </footer>
+</main>
+<dialog id="guide" aria-labelledby="guide-title">
+  <div class="row"><h2 id="guide-title">{{ icon('help',21) }} Hướng dẫn sử dụng</h2><button aria-label="Đóng">{{ icon('close',20) }}</button></div>
+  <ol>
+    <li><b>Chọn ảnh.</b> Tải một ảnh JPG hoặc PNG từ 8 × 8 px, tối đa 8 MB và 24 megapixel. Ảnh có cạnh dài trên 1.024 px được thu nhỏ theo tỷ lệ trước khi chạy.{% if samples %} Bạn cũng có thể chọn ảnh mẫu PlantVillage.{% endif %}</li>
+    <li><b>Xem từng bước.</b> Bấm M1–M7 để xem ảnh và chỉ số. Chọn “Kéo trượt” rồi kéo đường phân cách để đối chiếu cùng một vị trí trên lá.</li>
+    <li><b>Thử tham số.</b> Mở nhóm M2, M4, M5 hoặc M6. Chỉnh thanh trượt rồi bấm “Áp dụng tham số”. “Đặt lại” đưa các thông số về mặc định. Gamma ban đầu là 1 và seed nhiễu là 607.</li>
+    <li><b>Xuất kết quả.</b> Tải ảnh đang xem, các bảng số liệu hoặc tệp ALF2 đã được giải nén để kiểm chứng. M7 bảo toàn ảnh xám đã xử lý, mặt nạ ROI và biên Canny.</li>
+  </ol>
+  <p>{{ 'Trình duyệt gửi ảnh đến máy chủ AgriLeaf.' if config.HOSTED else 'Ảnh được xử lý trên máy chạy AgriLeaf.' }} Ứng dụng xóa tệp tạm sau mỗi lượt.{% if samples %} Nhãn ảnh mẫu lấy từ PlantVillage.{% endif %}</p>
+</dialog>
+</body>
+</html>
