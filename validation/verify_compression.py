@@ -15,8 +15,7 @@ import numpy as np
 
 from modules import archive as a
 from modules.rle import rle_decode, rle_encode
-
-ROOT = Path(__file__).resolve().parent
+from validation import ROOT
 
 
 def reject():

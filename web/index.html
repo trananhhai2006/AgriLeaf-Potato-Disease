@@ -1,8 +1,9 @@
 {% from "icons.html" import icon, sprite %}
-{% macro slider(key, label, step, value) %}
+{% macro slider(key, label) %}
+  {%- set spec = sliders[key] %}
   <div class="slider">
     <label for="{{ key }}">{{ label }}<output for="{{ key }}"></output></label>
-    <input type="range" name="{{ key }}" id="{{ key }}" min="{{ bounds[key][1] }}" max="{{ bounds[key][2] }}" step="{{ step }}" value="{{ value }}">
+    <input type="range" name="{{ key }}" id="{{ key }}" min="{{ spec.minimum }}" max="{{ spec.maximum }}" step="{{ spec.step }}" value="{{ spec.default }}">
   </div>
 {% endmacro %}
 {% macro group(id, label) %}
@@ -78,18 +79,18 @@
         <button id="reset-controls" type="button">{{ icon('reset',15) }}Đặt lại</button>
       </div>
       {% call group(2, "Hiệu chỉnh ảnh") %}
-        {{ slider('gamma', 'Gamma (γ)', 0.05, 1) }}
+        {{ slider('gamma', 'Gamma (γ)') }}
         <div class="interval">
           <div>Ngưỡng ROI <output id="roi"></output></div>
           <div class="dual">
-            <input type="range" name="low" id="low" min="0" max="255" value="33" aria-label="Ngưỡng dưới ROI">
-            <input type="range" name="high" id="high" min="0" max="255" value="78" aria-label="Ngưỡng trên ROI">
+            <input type="range" name="low" id="low" min="0" max="255" value="{{ sliders.low.default }}" aria-label="Ngưỡng dưới ROI">
+            <input type="range" name="high" id="high" min="0" max="255" value="{{ sliders.high.default }}" aria-label="Ngưỡng trên ROI">
           </div>
         </div>
       {% endcall %}
       {% call group(4, "Lọc không gian") %}
-        {{ slider('kernel', 'Kích thước bộ lọc', 2, 5) }}
-        {{ slider('sigma', 'Sigma (σ)', 0.1, 1) }}
+        {{ slider('kernel', 'Kích thước bộ lọc') }}
+        {{ slider('sigma', 'Sigma (σ)') }}
       {% endcall %}
       {% call group(5, "Lọc tần số") %}
         <label class="select-label" for="family">Bộ lọc thông thấp</label>
@@ -98,13 +99,13 @@
           <option value="ideal">Lý tưởng</option>
           <option value="butterworth">Butterworth</option>
         </select>
-        {{ slider('d0', 'Tần số cắt (D₀)', 0.01, 0.18) }}
-        {{ slider('order', 'Bậc Butterworth', 1, 2) }}
+        {{ slider('d0', 'Tần số cắt (D₀)') }}
+        {{ slider('order', 'Bậc Butterworth') }}
       {% endcall %}
       {% call group(6, "Dò biên và làm nét") %}
-        {{ slider('canny-low', 'Ngưỡng Canny thấp', 1, 50) }}
-        {{ slider('canny-high', 'Ngưỡng Canny cao', 1, 150) }}
-        {{ slider('amount', 'Mức làm nét', 0.05, 0.5) }}
+        {{ slider('canny-low', 'Ngưỡng Canny thấp') }}
+        {{ slider('canny-high', 'Ngưỡng Canny cao') }}
+        {{ slider('amount', 'Mức làm nét') }}
       {% endcall %}
       <button class="primary" id="apply" disabled>{{ icon('play',16) }} <span>Áp dụng tham số</span></button>
     </form>

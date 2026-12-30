@@ -5,8 +5,8 @@ from modules.archive import encode
 from modules.m04_core.template_matching import match
 from validation.reader import decode
 from validation.whitebox.canny import canny
-from verify_compression import reject
-from verify_whitebox import suite
+from validation.verify_compression import reject
+from validation.verify_whitebox import suite
 
 
 def test_independent():

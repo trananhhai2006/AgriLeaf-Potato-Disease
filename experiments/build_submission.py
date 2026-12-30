@@ -10,10 +10,25 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from experiments.academic import render
 from experiments.report_data import NAMES, ROOT, ST, prepare, read
 from experiments.submission_metadata import load_metadata
 from main_pipeline import parse, run, write_json
+
+
+def copy_runtime(dest: Path):
+    """Keep the same standalone commands in the course archive."""
+    for path in [
+        Path("main_pipeline.py"),
+        Path("live_demo.py"),
+        Path("Demo.bat"),
+        *Path("validation").rglob("*.py"),
+        *Path("modules").rglob("*.py"),
+        *Path("configs").glob("*.json"),
+    ]:
+        target = dest / (path.name if path.match("validation/verify_*.py") else path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
+    shutil.copyfile("requirements/runtime.txt", dest / "requirements.txt")
 
 
 def build(work: Path, group_id: str | None = None):
@@ -31,22 +46,10 @@ def build(work: Path, group_id: str | None = None):
     title = code + "_AgriLeaf" + ("_DRAFT" if draft else "")
     dest = work / title
     dest.mkdir(parents=True)
-    for path in [
-        Path("main_pipeline.py"),
-        Path("live_demo.py"),
-        Path("Demo.bat"),
-        Path("verify_whitebox.py"),
-        Path("verify_compression.py"),
-        *Path("validation").rglob("*.py"),
-        Path("validation/historical.npy"),
-        Path("data/golden_ref.png"),
-        Path("data/template.png"),
-        *Path("modules").rglob("*.py"),
-        *Path("configs").glob("*.json"),
-    ]:
+    copy_runtime(dest)
+    for path in (Path("validation/historical.npy"), Path("data/golden_ref.png"), Path("data/template.png")):
         (dest / path).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest / path)
-    shutil.copyfile("requirements-runtime.txt", dest / "requirements.txt")
     shutil.copyfile("docs/DEMO_GUIDE.md", dest / "README.md")
     (dest / "docs").mkdir()
     for f in [
@@ -111,6 +114,8 @@ def build(work: Path, group_id: str | None = None):
         ROOT / "compression" / (sample[0]["image_id"] + "_lzw.bin"),
         dest / "validation/Early_lzw.bin",
     )
+    from experiments.academic import render
+
     assets = work / "figures"
     prepare(assets)
     shutil.copyfile(assets / "tables.json", dest / "docs/tables.json")
@@ -123,7 +128,7 @@ def build(work: Path, group_id: str | None = None):
             if f.is_file():
                 z.write(f, f.relative_to(work).as_posix())
     result = subprocess.run(
-        [sys.executable, "check_agrileaf.py", str(archive)],
+        [sys.executable, "-m", "experiments.check_agrileaf", str(archive)],
         capture_output=True,
         text=True,
         check=False,

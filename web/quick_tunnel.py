@@ -11,7 +11,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 STATE = ROOT / "outputs" / "quick_tunnel"
 ADDRESS = ("127.0.0.1", 8502)
 BANNER = re.compile(r"\|\s*(https://[a-z0-9-]+\.trycloudflare\.com)\s*\|")
@@ -58,7 +58,7 @@ def monitor(proc, thread, state):
 
 
 def run(executable, state=STATE, address=ADDRESS):
-    from waitress import create_server
+    from waitress import create_server, wasyncore
     from web_demo import app
 
     app.config["HOSTED"] = True
@@ -71,9 +71,10 @@ def run(executable, state=STATE, address=ADDRESS):
     except OSError as exc:
         raise SystemExit(f"Không mở được cổng {address[1]}. Kiểm tra {link}. {exc}") from exc
 
-    server = create_server(app, sockets=[listener], threads=4, connection_limit=40,
+    channels = {}
+    server = create_server(app, map=channels, sockets=[listener], threads=4, connection_limit=40,
                            max_request_body_size=9 * 1024**2, channel_timeout=100)
-    thread = threading.Thread(target=server.run, daemon=True)
+    thread = threading.Thread(target=server.run, name="AgriLeaf-HTTP", daemon=True)
     command = [executable, "tunnel", "--no-autoupdate", "--http-host-header", "localhost",
                "--url", f"http://{address[0]}:{listener.getsockname()[1]}"]
     proc = None
@@ -97,7 +98,13 @@ def run(executable, state=STATE, address=ADDRESS):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait()
-        server.close()
+        # Close sockets on the Waitress event loop, not while Windows is polling them.
+        server.task_dispatcher.shutdown()
+        if thread.is_alive():
+            server.trigger.pull_trigger(lambda: wasyncore.close_all(channels))
+            thread.join(timeout=5)
+        else:
+            wasyncore.close_all(channels)
         link.unlink(missing_ok=True)
         stop.unlink(missing_ok=True)
 

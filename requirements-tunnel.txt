@@ -1,2 +1,0 @@
--r requirements-web.txt
-waitress==3.0.2

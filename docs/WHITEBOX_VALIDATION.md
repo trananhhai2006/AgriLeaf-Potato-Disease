@@ -1,6 +1,6 @@
 # Kiểm chứng hộp trắng
 
-Từ gốc gói, chạy `python verify_whitebox.py`. Xem từng giá trị tính tay, thực đo, sai số cực đại, dung sai và kết quả trong outputs/whitebox/results.csv và results.json. Bản lúc dựng gói nằm tại docs/results.csv. Dùng Python thường, không dùng -O vì bộ kiểm thử bổ sung có assert. Dữ liệu do nhóm xây dựng. Số trong ngoặc vuông theo danh mục báo cáo.
+Trong repo, chạy `python -m validation.verify_whitebox`. Từ gốc gói, chạy `python verify_whitebox.py`. Xem từng giá trị tính tay, thực đo, sai số cực đại, dung sai và kết quả trong outputs/whitebox/results.csv và results.json. Bản lúc dựng gói nằm tại docs/results.csv. Dùng Python thường, không dùng -O vì bộ kiểm thử bổ sung có assert. Dữ liệu do nhóm xây dựng. Số trong ngoặc vuông theo danh mục báo cáo.
 
 ## M1 · modules/m01_core/basic_metrics.py [1]
 

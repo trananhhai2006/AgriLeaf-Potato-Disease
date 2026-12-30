@@ -144,7 +144,7 @@ python -m experiments.m03.diagnostics
 python -m experiments.m03.analysis
 python tests/verify_m03.py
 python -m experiments.m03.experiments
-python tests/run_m03_notebook.py
+python tests/run_notebooks.py m03
 python -m pytest -q
 python -m pip check
 ```

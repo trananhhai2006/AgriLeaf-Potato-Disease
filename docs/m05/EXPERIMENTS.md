@@ -61,7 +61,7 @@ python -m experiments.m05.results
 python -m experiments.m05.run
 python tests/verify_m05.py
 python -m experiments.m05.extras
-python tests/run_m05_notebook.py
+python tests/run_notebooks.py m05
 python -m pytest -q
 python -m pip check
 python -m experiments.m05.protect $B --check

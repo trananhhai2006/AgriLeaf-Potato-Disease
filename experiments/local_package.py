@@ -43,6 +43,7 @@ def build(work):
     for f in [
         Path("main_pipeline.py"),
         Path("requirements.txt"),
+        Path("requirements/runtime.txt"),
         Path("data/template.png"),
         Path("data/golden_ref.png"),
         *Path("modules").rglob("*.py"),

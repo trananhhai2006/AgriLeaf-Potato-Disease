@@ -11,21 +11,9 @@ from tkinter import filedialog, ttk
 import cv2
 from PIL import Image, ImageTk
 
-from main_pipeline import parse, run
+from main_pipeline import ROOT, parse, run
+from modules.controls import SLIDERS
 
-ROOT = Path(__file__).resolve().parent
-SLIDERS = {
-    "gamma": ("Gamma", 0.2, 2.5, 0.05, 1.0),
-    "low": ("A · ROI", 0, 254, 1, 33),
-    "high": ("B · ROI", 1, 255, 1, 78),
-    "kernel": ("Cạnh lọc", 3, 15, 2, 5),
-    "sigma": ("Sigma · px", 0.2, 4, 0.1, 1),
-    "d0": ("D0 · chu kỳ/px", 0.01, 0.50, 0.01, 0.18),
-    "order": ("Bậc Butterworth", 1, 12, 1, 2),
-    "amount": ("Làm nét", 0, 1, 0.05, 0.5),
-    "canny-low": ("Canny thấp", 0, 500, 1, 50),
-    "canny-high": ("Canny cao", 1, 800, 1, 150),
-}
 VIEWS = {
     "M1 · Xám": "01_gray",
     "M3 · AHE": "03_local",
@@ -111,17 +99,17 @@ class Demo:
         ttk.Label(group, textvariable=self.metrics).pack()
         control = ttk.Frame(group)
         control.pack()
-        for i, (key, (label, a, b, step, default)) in enumerate(SLIDERS.items()):
+        for i, (key, slider) in enumerate(SLIDERS.items()):
             row, col = i % 5, 2 * (i // 5)
-            ttk.Label(control, text=label, width=17).grid(row=row, column=col)
-            var = tk.IntVar() if isinstance(step, int) else tk.DoubleVar()
+            ttk.Label(control, text=slider.label, width=17).grid(row=row, column=col)
+            var = tk.IntVar() if isinstance(slider.step, int) else tk.DoubleVar()
             self.vars[key] = var
             tk.Scale(
                 control,
                 variable=var,
-                from_=a,
-                to=b,
-                resolution=step,
+                from_=slider.minimum,
+                to=slider.maximum,
+                resolution=slider.step,
                 orient="horizontal",
                 length=300,
             ).grid(row=row, column=col + 1)
@@ -174,7 +162,7 @@ class Demo:
         self.seed.set("607")
         self.family.current(0)
         for k, var in self.vars.items():
-            var.set(SLIDERS[k][-1])
+            var.set(SLIDERS[k].default)
         if self.path:
             self.apply()
 

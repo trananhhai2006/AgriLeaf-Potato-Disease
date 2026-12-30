@@ -3,10 +3,10 @@ FROM python:3.11-slim-bookworm
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 AGRILEAF_HOSTED=1
 WORKDIR /app
-COPY requirements-runtime.txt requirements-web.txt ./
+COPY requirements/runtime.txt requirements/web.txt ./
 # Use the same OpenCV version without desktop GUI libraries in Linux.
-RUN sed -i 's/^opencv-python==/opencv-python-headless==/' requirements-runtime.txt \
-    && python -m pip install --no-cache-dir --only-binary=:all: -r requirements-web.txt gunicorn==27.0.1 \
+RUN sed -i 's/^opencv-python==/opencv-python-headless==/' runtime.txt \
+    && python -m pip install --no-cache-dir --only-binary=:all: -r web.txt gunicorn==27.0.1 \
     && python -m pip check
 
 COPY modules/ ./modules/

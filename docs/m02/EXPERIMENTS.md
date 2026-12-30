@@ -19,7 +19,7 @@ python -m experiments.m02.analysis
 python -m experiments.m02.review
 python -m experiments.m02.diagnostics
 python tests/verify_m02.py
-python tests/run_m02_notebook.py
+python tests/run_notebooks.py m02
 ```
 
 `freeze` từ chối thay đổi cấu hình đã khóa khác với kết quả tái tạo. Nếu chỉ cần chạy lô theo cấu hình đã phát hành, dùng `design` rồi `run`, bỏ các lệnh chọn phương pháp. `analysis` dùng thêm `lesion_trials.csv`. Kiểm tra bản kê cục bộ bằng `python -m experiments.m02.integrity <đường-dẫn-manifest.csv>` cùng tệp `verified.txt` đã lưu trước di chuyển.

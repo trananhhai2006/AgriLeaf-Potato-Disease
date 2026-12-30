@@ -6,4 +6,4 @@ dependencies:
   - pip
   - pip:
       # Includes ipywidgets for notebook controls and psutil for M1 V2 memory sampling.
-      - -r requirements.txt
+      - -r ../requirements.txt

@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import pytest
 
-import quick_tunnel as tunnel
+from web import quick_tunnel as tunnel
 
 
 def test_share_after_https_check_and_clean_up(tmp_path, monkeypatch):
@@ -56,6 +56,7 @@ def test_share_after_https_check_and_clean_up(tmp_path, monkeypatch):
     monkeypatch.setattr(tunnel, "time", Mock(monotonic=Mock(side_effect=range(0, 200, 20)), sleep=tick))
     tunnel.run("cloudflared", state=tmp_path, address=("127.0.0.1", 0))
     proc.terminate.assert_called_once()
+    assert not any(t.name == "AgriLeaf-HTTP" for t in tunnel.threading.enumerate())
     assert attempts == [url, url]
     assert not link.exists() and not stop.exists()
 

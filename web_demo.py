@@ -13,30 +13,17 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 from PIL import Image
 
 import main_pipeline
+from modules.controls import SLIDERS
 from modules.m01_core.basic_metrics import histogram
 from modules.m06_edges import DETECTORS
 
-ROOT = Path(__file__).resolve().parent
-DATA = ROOT / "data"
+DATA = main_pipeline.ROOT / "data"
 MAX_BYTES = 8 * 1024**2
 MAX_SIDE = 1024
 SAMPLES = {
     "healthy": ("Lá khỏe", "healthy"),
     "early": ("Đốm vòng", "Early_blight"),
     "late": ("Mốc sương", "Late_blight"),
-}
-# Bounds match the useful range in the classroom controls.
-NUMBERS = {
-    "gamma": (float, 0.2, 2.5),
-    "low": (int, 0, 254),
-    "high": (int, 1, 255),
-    "kernel": (int, 3, 15),
-    "sigma": (float, 0.2, 4),
-    "d0": (float, 0.01, 0.5),
-    "order": (int, 1, 12),
-    "amount": (float, 0, 1),
-    "canny-low": (int, 0, 500),
-    "canny-high": (int, 1, 800),
 }
 VIEWS = [
     "01_gray", "02_photo", "02_overlay", "02_roi_mask", "02_candidate", "02_leaf",
@@ -95,7 +82,7 @@ def health():
 @app.get("/")
 def index():
     return render_template(
-        "index.html", samples={k: SAMPLES[k][0] for k in sample_paths()}, bounds=NUMBERS
+        "index.html", samples={k: SAMPLES[k][0] for k in sample_paths()}, sliders=SLIDERS
     )
 
 
@@ -118,12 +105,14 @@ class InvalidInput(ValueError):
 
 def arguments(source, output):
     args = ["--input", str(source), "--output", str(output)]
-    for name, (kind, low, high) in NUMBERS.items():
+    for name, slider in SLIDERS.items():
         if name not in request.form:
             continue
-        value = request.form.get(name, type=kind)
-        if value is None or not low <= value <= high:
-            raise InvalidInput(f"Tham số {name} phải nằm trong khoảng {low} đến {high}.")
+        value = request.form.get(name, type=type(slider.step))
+        if value is None or not slider.minimum <= value <= slider.maximum:
+            raise InvalidInput(
+                f"Tham số {name} phải nằm trong khoảng {slider.minimum} đến {slider.maximum}."
+            )
         args.extend(["--" + name, str(value)])
     family = request.form.get("family", "gaussian")
     if family not in {"gaussian", "ideal", "butterworth"}:

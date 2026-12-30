@@ -9,7 +9,7 @@ import zipfile
 from hashlib import sha256
 from pathlib import Path
 
-from check_agrileaf import OUT
+from experiments.check_agrileaf import OUT
 
 
 def verify(work, python):
@@ -46,7 +46,7 @@ def verify(work, python):
         )
 
     script = root / "main_pipeline.py"
-    assert (root / "requirements.txt").read_bytes() == Path("requirements-runtime.txt").read_bytes()
+    assert (root / "requirements.txt").read_bytes() == Path("requirements/runtime.txt").read_bytes()
     for name, args in {
         "install": [
             "-m",

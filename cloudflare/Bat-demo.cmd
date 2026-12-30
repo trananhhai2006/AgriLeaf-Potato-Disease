@@ -7,5 +7,5 @@ if exist "%LOCALAPPDATA%\AgriLeaf\QuickTunnel\cloudflared.exe" (
     set "PATH=%PATH%;%LOCALAPPDATA%\AgriLeaf\QuickTunnel"
     set "PYTHONPATH=%LOCALAPPDATA%\AgriLeaf\QuickTunnel\lib;%PYTHONPATH%"
 )
-"%PYTHON%" -u quick_tunnel.py
+"%PYTHON%" -u -m web.quick_tunnel
 if errorlevel 1 pause

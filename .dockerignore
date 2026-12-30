@@ -1,7 +1,9 @@
 **
 !Dockerfile
-!requirements-web.txt
-!requirements-runtime.txt
+!requirements/
+requirements/*
+!requirements/web.txt
+!requirements/runtime.txt
 !web_demo.py
 !main_pipeline.py
 !modules/
@@ -9,6 +11,7 @@
 !configs/
 !configs/*.json
 !web/
+web/*.py
 !web/*.html
 !web/static/
 !web/static/*.css

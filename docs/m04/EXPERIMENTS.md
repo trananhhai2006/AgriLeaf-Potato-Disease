@@ -64,7 +64,7 @@ python -m experiments.m04.run
 python tests/verify_m04.py
 python -m experiments.m04.manifest verify ../m04-protected.json
 python -m experiments.m04.finish
-python tests/run_m04_notebook.py
+python tests/run_notebooks.py m04
 python -m pytest -q
 python -m pip check
 ```

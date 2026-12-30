@@ -121,8 +121,8 @@ Mỗi dòng dưới đây chỉ rõ nơi còn giữ chức năng. Với tập l�
 | `notebooks/01_v2_advanced_quality.ipynb` | notebooks/01_image_quality.ipynb |
 | `notebooks/01_v2_manual_review.ipynb` | experiments/m01/review_widget.py |
 | `notebooks/01_v2_quality_evaluation.ipynb` | notebooks/01_image_quality.ipynb |
-| `tests/run_m01_v21_notebooks.py` | tests/run_m01_notebook.py |
-| `tests/run_m01_v2_notebooks.py` | tests/run_m01_notebook.py |
+| `tests/run_m01_v21_notebooks.py` | tests/run_notebooks.py m01 |
+| `tests/run_m01_v2_notebooks.py` | tests/run_notebooks.py m01 |
 | `tests/test_m01_quality_v2.py` | tests/test_m01_reference.py |
 | `tests/test_m01_quality_v21.py` | tests/test_m01_detection.py |
 | `tests/verify_m01_v2.py` | tests/verify_m01.py và tag |

@@ -41,7 +41,7 @@ Mức tăng trung bình so với V1 nhỏ nhưng cùng hướng trên ba chỉ s
 
 ## Kiểm tra kỹ thuật và lưu trữ
 
-- Python 3.11.18 trong `agrileaf`. Kiểm thử ban đầu 219/219 và cuối 233/233. `pip check` không phát hiện xung đột. Chạy 18 ô mã bằng `tests/run_m03_notebook.py`, kiểm thứ tự và lỗi bên trong điều khiển. Bản lưu Git không nhúng dữ liệu đầu ra.
+- Python 3.11.18 trong `agrileaf`. Kiểm thử ban đầu 219/219 và cuối 233/233. `pip check` không phát hiện xung đột. Chạy 18 ô mã bằng `tests/run_notebooks.py m03`, kiểm thứ tự và lỗi bên trong điều khiển. Bản lưu Git không nhúng dữ liệu đầu ra.
 - [Bộ kiểm tra](../tests/verify_m03.py) đọc lại 6.456 tệp bắt buộc, kiểm từng mã, kiểu, mặt nạ, dựng lại ảnh và bốn chỉ số trước/sau. Không thiếu tệp, sai số lớn nhất của bốn chỉ số bằng 0, không có điểm ứng viên ngoài lá. Kết quả tổng tại `outputs/m03/verification.json`.
 - SHA-256 tham số chuẩn hóa là `d8e11522c08ddabbdbb983040b9a2f437240b44736c30bd62f54e2b02a933bd8`. SHA-256 ảnh vàng là `d4519ad70efc78a92a76c3cbfba5e0286df7e0d3afb34665611f450b2df7d205`.
 - Bản sao ngoài kho gồm mã nguồn, kết quả V1 và danh sách SHA-256. Đã đọc kiểm tra tệp nén, giữ V1 tại `outputs/research/m03/v1/` và đối chiếu khớp 56.905 tệp bảo vệ. Mã băm danh sách là `1a6f39dcba80cb5bc2a6e3eb643bc8506a991fc592e1765aa1e314a1382cde65`. Lượt đọc kiểm tra chạy song song với một phần thực nghiệm. Không đưa dữ liệu và kết quả lô vào Git.
