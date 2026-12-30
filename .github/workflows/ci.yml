@@ -53,7 +53,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt -r requirements-tunnel.txt
       - run: python -m pip check
       - run: python -m compileall -q modules validation experiments tests ci main_pipeline.py live_demo.py verify_whitebox.py verify_compression.py
       - name: Run mandatory synthetic tests
@@ -61,6 +61,7 @@ jobs:
           python -m pytest -q -ra --strict-markers -m "not historical"
           tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py
           tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
+          tests/test_web_demo.py tests/test_quick_tunnel.py
           --junitxml=fast.xml
       - run: python verify_whitebox.py
       - run: python verify_compression.py

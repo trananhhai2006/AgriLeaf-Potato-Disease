@@ -62,7 +62,10 @@ def sample_paths():
     found = {}
     for key, (_, group) in SAMPLES.items():
         path = DATA / "web_samples" / (key + ".jpg")
-        if not path.is_file():
+        # Keep raw research files and links to other folders out of shared demos.
+        if app.config["HOSTED"] and path.resolve() != path:
+            continue
+        if not app.config["HOSTED"] and not path.is_file():
             folder = DATA / "raw" / "color" / ("Potato___" + group)
             path = next(iter(sorted(folder.glob("*.[jJ][pP][gG]"))), None)
         if path and path.is_file():
@@ -73,6 +76,9 @@ def sample_paths():
 @app.after_request
 def response_headers(response):
     response.headers["Cache-Control"] = "no-store"
+    if app.config["HOSTED"]:
+        response.headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+        response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "

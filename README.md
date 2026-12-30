@@ -28,6 +28,30 @@ Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flas
 
 ## Cloudflare
 
+| Nhu cầu | Cách chạy | Khi tắt máy |
+|---|---|---|
+| Chia sẻ demo trong buổi học | [Quick Tunnel](#quick-tunnel) · miễn phí, không cần tài khoản | Link ngừng hoạt động |
+| Duy trì web với URL ổn định | [Cloudflare Containers](#cloudflare-containers) · cần Workers Paid | Web vẫn phục vụ qua `workers.dev` |
+
+### Quick Tunnel
+
+[Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) tạo một URL công khai tạm thời trỏ về AgriLeaf trên máy bạn. Phiên này không gắn với tài khoản và không xuất hiện trong **Workers & Pages**. Bất kỳ ai có link đều có thể xem ảnh mẫu và gửi ảnh đến máy bạn để xử lý.
+
+1. Cài [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) và bảo đảm lệnh `cloudflared --version` chạy được trong terminal.
+2. Kích hoạt môi trường Python như ở mục [Demo web](#demo-web). Từ thư mục gốc, chạy hai lệnh dưới đây. Trình khởi chạy tự mở máy chủ Waitress trên `127.0.0.1:8502`.
+
+   ```bash
+   python -m pip install -r requirements-tunnel.txt
+   python quick_tunnel.py
+   ```
+
+3. Giữ máy thức và có mạng. Chờ thông báo **AgriLeaf đã sẵn sàng** rồi sao chép URL từ terminal hoặc `outputs/quick_tunnel/Link.txt`. Lần đầu DNS có thể mất vài phút. Trình khởi chạy tự thử lại HTTPS mỗi 15 giây. Nếu không nhận được URL, xem `outputs/quick_tunnel/cloudflared.log`.
+4. Dừng bằng **Ctrl+C** hoặc chạy `python quick_tunnel.py --stop` từ terminal khác trong cùng repo. Mỗi lần bật lại sẽ có [địa chỉ mới](https://developers.cloudflare.com/tunnel/concepts/).
+
+Trên Windows, sau khi cài đặt có thể dùng [Bat-demo.cmd](cloudflare/Bat-demo.cmd) và [Tat-demo.cmd](cloudflare/Tat-demo.cmd) trong thư mục `cloudflare/`. Bản chia sẻ chỉ lấy ảnh mẫu từ `data/web_samples/` theo ba tên tệp ở trên. Các ảnh trong `data/raw/` chỉ được tìm tự động khi chạy demo cục bộ.
+
+### Cloudflare Containers
+
 Ứng dụng dùng [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) để triển khai [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/) từ GitHub. Flask và OpenCV chạy trong container Linux. Đưa riêng thư mục `web/` lên Pages sẽ thiếu máy chủ xử lý ảnh.
 
 **Cần gói Workers Paid.** Kiểm tra [giá và hạn mức Containers](https://developers.cloudflare.com/containers/platform/pricing/) trước khi triển khai. Người truy cập có thể gửi ảnh đến máy chủ và phát sinh chi phí sử dụng.
@@ -40,21 +64,24 @@ Trong **Workers & Pages → Create application → GitHub**, chọn `trananhhai2
 | Production branch | `main` |
 | Root directory | Thư mục gốc của repo (`/`) |
 | Build command | Để trống |
+| Build variables and secrets | `SKIP_DEPENDENCY_INSTALL` = `1` |
 | Deploy command | `npx --yes wrangler@4.177.0 deploy` |
+
+Đặt [biến build](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) ở **Settings → Build → Build variables and secrets** để Workers Builds bỏ qua bước tự cài `requirements.txt`. Bước này có thể lỗi khi biên dịch SciPy. Dockerfile đã cài riêng các thư viện cần cho web. Nếu lần build đầu thất bại, lưu biến rồi tạo bản build mới từ nhánh `main` của repo đã kết nối.
 
 Chọn **Save and Deploy**. Lần đầu có thể mất vài phút để Cloudflare chuẩn bị container. Mở URL `workers.dev`, chọn ảnh trên máy và kiểm tra M7 báo **Giải nén khớp 3/3 mảng**. Các lần push tiếp theo lên nhánh sản xuất sẽ kích hoạt triển khai mới khi tích hợp Git đang bật.
 
-[Worker](cloudflare/worker.mjs) chuyển yêu cầu tới một phiên AgriLeaf dùng chung, đặt thời gian nghỉ sau 2 phút không hoạt động. [Dockerfile](Dockerfile) chạy Gunicorn trên cổng 8080. [Cấu hình đóng gói](.dockerignore) loại bỏ `data/`, `outputs/` và tài liệu riêng. Bản Cloudflare nhận ảnh người dùng tải lên, bỏ qua khớp CDF khi thiếu tham chiếu và báo thiếu mẫu định vị ở M4. Nếu máy chủ đang bận, chờ lượt xử lý hiện tại kết thúc rồi thử lại.
+[Worker](cloudflare/worker.mjs) chuyển yêu cầu tới một phiên AgriLeaf dùng chung, đặt thời gian nghỉ sau 2 phút không hoạt động. [Dockerfile](Dockerfile) chạy Gunicorn trên cổng 8080. [Cấu hình đóng gói](.dockerignore) loại bỏ `data/`, `outputs/` và tài liệu riêng. Bản container nhận ảnh người dùng tải lên, bỏ qua khớp CDF khi thiếu tham chiếu và báo thiếu mẫu định vị ở M4. Nếu máy chủ đang bận, chờ lượt xử lý hiện tại kết thúc rồi thử lại.
 
 ## Kiểm thử
 
 Cài môi trường đầy đủ để chạy các notebook và kiểm thử. Dùng Python thường để giữ các phép assert.
 
 ```bash
-python -m pip install -r requirements.txt -r requirements-web.txt
+python -m pip install -r requirements.txt -r requirements-tunnel.txt
 python -m pip check
 python main_pipeline.py --help
-python -m pytest -q -ra tests/test_web_demo.py
+python -m pytest -q -ra tests/test_web_demo.py tests/test_quick_tunnel.py
 python -m pytest -q -ra tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
 python verify_whitebox.py
 python verify_compression.py
@@ -232,6 +259,7 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | Đường dẫn | Vai trò |
 |---|---|
 | `web_demo.py`, `web/` | Máy chủ Flask, giao diện so sánh ảnh và xuất kết quả |
+| [quick_tunnel.py](quick_tunnel.py), `cloudflare/*.cmd` | Bật và tắt link demo tạm thời, kiểm tra HTTPS trước khi chia sẻ |
 | `wrangler.jsonc`, `cloudflare/worker.mjs`, `Dockerfile` | Cấu hình Cloudflare và môi trường Python cho bản web |
 | `modules/m01_quality.py` | API chính thức và tên tương thích cần cho M2 |
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |

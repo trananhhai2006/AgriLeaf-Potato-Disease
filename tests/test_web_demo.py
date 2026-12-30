@@ -77,6 +77,26 @@ def test_hosted_interface_and_readiness(client, monkeypatch):
     assert client.get("/", headers={"Host": "invalid.example"}).status_code == 400
 
 
+def test_hosted_samples_require_explicit_files(client, monkeypatch):
+    folder = web.DATA / "raw" / "color" / "Potato___healthy"
+    folder.mkdir(parents=True)
+    (folder / "private.jpg").write_bytes(photo(fmt="JPEG"))
+    monkeypatch.setitem(web.app.config, "HOSTED", False)
+    assert b'data-sample="healthy"' in client.get("/").data
+    monkeypatch.setitem(web.app.config, "HOSTED", True)
+    response = client.get("/")
+    assert b"data-sample=" not in response.data
+    assert "noindex" in response.headers["X-Robots-Tag"]
+    assert client.get("/sample/healthy").status_code == 404
+    assert client.post("/api/process", data={"sample": "healthy"}).status_code == 400
+    public = web.DATA / "web_samples"
+    public.mkdir()
+    raw = photo((8, 8), "JPEG")
+    (public / "healthy.jpg").write_bytes(raw)
+    with client.get("/sample/healthy") as response:
+        assert response.data == raw
+
+
 def test_local_samples_optional(client):
     response = client.get("/")
     assert response.status_code == 200 and b"data-sample=" not in response.data
