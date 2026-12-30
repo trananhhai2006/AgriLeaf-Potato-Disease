@@ -12,6 +12,8 @@ requirements/*
 !configs/*.json
 !web/
 web/*.py
+!web/__init__.py
+!web/prediction.py
 !web/*.html
 !web/static/
 !web/static/*.css

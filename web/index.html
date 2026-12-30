@@ -21,6 +21,8 @@
   <title>AgriLeaf · Xử lý ảnh lá khoai tây</title>
   <link rel="icon" href="/static/leaf.svg">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/ai.css">
+  <script defer src="/static/ai.js"></script>
   <script defer src="/static/app.js"></script>
 </head>
 <body>
@@ -116,7 +118,11 @@
             <b>M{{ loop.index }}</b><span>{{ name }}</span><span class="short">{{ short }}</span>
           </button>
         {% endfor %}
+        <button data-stage="8" id="ai-tab" aria-controls="ai-panel" aria-label="Nhận diện AI">
+          <b>{{ icon('spark',19) }}</b><span>Nhận diện AI</span><span class="short">AI</span>
+        </button>
       </nav>
+      {% include 'ai.html' %}
       <section id="viewer" class="card" aria-label="So sánh ảnh">
         <div class="toolbar">
           <div class="filename">{{ icon('image') }}<strong id="filename">Chưa chọn ảnh</strong><span id="size"></span></div>
@@ -151,7 +157,7 @@
     </div>
   </div>
   <footer>
-    <span>{{ icon('disk',16) }} {{ 'Xử lý trên máy chủ AgriLeaf' if config.HOSTED else 'Xử lý cục bộ trên máy của bạn' }}</span>
+    <span>{{ icon('disk',16) }} M1–M7 · {{ 'Xử lý trên máy chủ AgriLeaf' if config.HOSTED else 'Xử lý cục bộ trên máy của bạn' }}</span>
     <span>Kết quả chỉ hỗ trợ quan sát, không dùng để chẩn đoán bệnh.</span>
   </footer>
 </main>
@@ -162,6 +168,7 @@
     <li><b>Xem từng bước.</b> Bấm M1–M7 để xem ảnh và chỉ số. Chọn “Kéo trượt” rồi kéo đường phân cách để đối chiếu cùng một vị trí trên lá.</li>
     <li><b>Thử tham số.</b> Mở nhóm M2, M4, M5 hoặc M6. Chỉnh thanh trượt rồi bấm “Áp dụng tham số”. “Đặt lại” đưa các thông số về mặc định. Gamma ban đầu là 1 và seed nhiễu là 607.</li>
     <li><b>Xuất kết quả.</b> Tải ảnh đang xem, các bảng số liệu hoặc tệp ALF2 đã được giải nén để kiểm chứng. M7 bảo toàn ảnh xám đã xử lý, mặt nạ ROI và biên Canny.</li>
+    <li><b>Nhận diện AI.</b> Chọn tab AI và bấm “Phân tích AI” để gửi ảnh màu đến Hugging Face và Gemini. Bước này độc lập với các tham số M1–M7. Ảnh ngoài ba nhóm vẫn có thể nhận điểm cao.</li>
   </ol>
   <p>{{ 'Trình duyệt gửi ảnh đến máy chủ AgriLeaf.' if config.HOSTED else 'Ảnh được xử lý trên máy chạy AgriLeaf.' }} Ứng dụng xóa tệp tạm sau mỗi lượt.{% if samples %} Nhãn ảnh mẫu lấy từ PlantVillage.{% endif %}</p>
 </dialog>

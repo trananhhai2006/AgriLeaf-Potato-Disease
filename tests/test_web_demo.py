@@ -144,3 +144,90 @@ def test_cleanup_on_failure(client, monkeypatch):
     res = client.post("/api/process", data={"image": (io.BytesIO(photo()), "leaf.png")})
     assert res.status_code == 422
     assert not web.processing.locked()
+
+
+CONSENT = {"X-AgriLeaf-AI": "consent", "Sec-Fetch-Site": "same-origin"}
+
+
+def test_external_prediction_requires_a_separate_action(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(web.prediction, "predict", lambda data: calls.append(data) or {"ok": True})
+    raw = photo()
+    payload = lambda: {"image": (io.BytesIO(raw), "private.jpg")}
+    assert client.post("/api/process", data=payload()).status_code == 200
+    assert client.post("/api/predict", data=payload()).status_code == 403
+    cross = {**CONSENT, "Sec-Fetch-Site": "cross-site"}
+    assert client.post("/api/predict", data=payload(), headers=cross).status_code == 403
+    assert client.post("/api/predict", headers=CONSENT).status_code == 400
+    assert not calls
+
+    image = Image.open(io.BytesIO(raw))
+    metadata = Image.Exif()
+    metadata[270] = "private description"
+    uploaded = io.BytesIO()
+    image.save(uploaded, "JPEG", exif=metadata)
+    uploaded.seek(0)
+    response = client.post("/api/predict", headers=CONSENT,
+                           data={"image": (uploaded, "private.jpg")})
+    assert response.get_json() == {"ok": True}
+    assert len(calls) == 1 and b"private" not in calls[0]
+    with Image.open(io.BytesIO(calls[0])) as sent:
+        assert sent.format == "PNG" and not sent.getexif()
+
+
+def test_gradio_upload_and_result(monkeypatch):
+    import httpx
+
+    scores = {"Healthy": 91, "Early Blight": 6, "Late Blight": 3}
+    raw = {"local": {"probabilities": scores}, "gpt_status": "ok",
+           "final": {"advice": {"summary": "Mẫu", "observed_symptoms": ["Lá xanh"]}}}
+    data = json.dumps([{}, "unused markdown", raw])
+    calls = []
+
+    def handle(req):
+        assert req.url.host == "hai31-agrileaf-potato-disease.hf.space"
+        calls.append((req.method, req.url.path))
+        if len(calls) == 1:
+            assert b'filename="leaf.png"' in req.content
+            return httpx.Response(200, json=["/tmp/upload/leaf.png"])
+        if len(calls) == 2:
+            assert json.loads(req.content)["image"]["path"] == "/tmp/upload/leaf.png"
+            return httpx.Response(200, json={"event_id": "abc"})
+        return httpx.Response(200, text=f"event: heartbeat\ndata: null\n\nevent: complete\ndata: {data}\n\n")
+
+    real = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kw: real(transport=httpx.MockTransport(handle), **kw))
+    out = web.prediction.predict(photo())
+    assert calls == [("POST", "/gradio_api/upload"), ("POST", "/gradio_api/call/v2/predict"),
+                     ("GET", "/gradio_api/call/predict/abc")]
+    assert out["summary"] == "Mẫu" and out["observations"] == ["Lá xanh"]
+    assert out["scores"][0] == {"name": "Lá khỏe", "score": 91}
+    assert not out["review"]
+
+
+def test_review_and_optional_gemini():
+    scores = {"Healthy": 57.34, "Early Blight": 29.03, "Late Blight": 13.63}
+    raw = {"local": {"probabilities": scores}, "gpt_status": "error"}
+    out = web.prediction.normalize([{}, "", raw])
+    assert out["review"] and not out["summary"] and len(out["scores"]) == 3
+    scores.update({"Healthy": 99, "Early Blight": 0, "Late Blight": 1})
+    raw.update(gpt_status="ok", final={"visual_consistency": "inconsistent",
+                                       "advice": {"summary": "Không phải lá", "prevention": ["x"]}})
+    out = web.prediction.normalize([{}, "", raw])
+    assert out["review"] and out["mismatch"] and not out["recommendations"]
+    scores["Healthy"] = float("nan")
+    with pytest.raises(ValueError):
+        web.prediction.normalize([{}, "", raw])
+
+
+def test_ai_timeout_unlocks_and_never_blocks_pipeline(client, monkeypatch):
+    def timeout(_):
+        assert not web.processing.locked()
+        raise TimeoutError
+
+    monkeypatch.setattr(web.prediction, "predict", timeout)
+    data = {"image": (io.BytesIO(photo()), "leaf.png")}
+    assert client.post("/api/predict", headers=CONSENT, data=data).status_code == 504
+    assert not web.predicting.locked()
+    with web.predicting:
+        assert client.post("/api/predict", headers=CONSENT).status_code == 429

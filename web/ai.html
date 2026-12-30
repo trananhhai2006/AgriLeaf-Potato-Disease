@@ -1,0 +1,35 @@
+<section id="ai-panel" aria-labelledby="ai-title" hidden>
+  <div class="card ai-main">
+    <div class="toolbar">
+      <div class="filename">{{ icon('image') }}<strong id="ai-name">Chưa chọn ảnh</strong></div>
+      <span class="module">EfficientNet-B0</span>
+    </div>
+    <div class="ai-grid">
+      <div class="pane ai-photo">
+        <img id="ai-image" alt="Ảnh màu dùng để nhận diện" hidden>
+        <span class="tag" id="ai-tag" hidden>Ảnh gốc</span>
+        <button id="ai-pick">{{ icon('upload',24) }} Chọn ảnh lá khoai tây</button>
+      </div>
+      <div class="ai-info">
+        <h2 id="ai-title">{{ icon('spark',21) }} Nhận diện AI</h2>
+        <div id="ai-notice" role="status" aria-live="polite"></div>
+        <div id="ai-start">
+          <h3>Phân loại lá khoai tây</h3>
+          <p>Mô hình so sánh ảnh màu với ba nhóm. Các thay đổi ở M1–M7 không ảnh hưởng đến kết quả AI.</p>
+          <div class="ai-classes"><span>Lá khỏe</span><span>Đốm vòng</span><span>Mốc sương</span></div>
+        </div>
+        <div id="ai-result" hidden>
+          <h3 id="ai-label"></h3>
+          <div id="ai-bars"></div>
+          <p>Điểm mô hình chỉ dùng để so sánh ba nhóm, không phải xác suất mắc bệnh.</p>
+        </div>
+        <p id="ai-privacy">{{ icon('info',16) }}<span>Khi bấm phân tích, bạn đồng ý gửi ảnh đến Hugging Face và Gemini để nhận xét. Ảnh đã được bỏ tên tệp và siêu dữ liệu.</span></p>
+        <button id="ai-run" class="primary" aria-describedby="ai-privacy" disabled>{{ icon('spark',18) }}<span>Phân tích AI</span></button>
+      </div>
+    </div>
+  </div>
+  <div id="ai-report" class="card details" hidden>
+    <div class="row"><h2>{{ icon('chart',20) }}Nhận xét hình ảnh</h2><span class="module">Gemini</span></div>
+    <div id="ai-text"></div>
+  </div>
+</section>

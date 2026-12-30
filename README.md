@@ -6,7 +6,7 @@
 
 AgriLeaf cho phép bạn đưa một ảnh lá khoai tây qua **bảy bước xử lý ảnh số**, so sánh kết quả với ảnh gốc và kiểm tra dữ liệu sau giải nén. Bạn có thể thử các mức Gamma, thay đổi bộ lọc và xem chi tiết nào còn giữ được trên lá.
 
-**Phạm vi đồ án.** Web trong repo hỗ trợ quan sát ảnh và đo chất lượng xử lý. Ba nhãn Lá khỏe, Đốm vòng và Mốc sương đến từ PlantVillage, dùng để chọn ảnh mẫu. Phiên bản này chưa tự phân loại bệnh. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
+**Phạm vi đồ án.** M1–M7 hỗ trợ quan sát và đo chất lượng xử lý ảnh. Tab [Nhận diện AI](#nhận-diện-ai) dùng dịch vụ bên ngoài để phân loại ảnh. Kết quả chỉ có giá trị tham khảo. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
 
 ## Demo web
 
@@ -25,6 +25,12 @@ Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flas
 4. **Xuất kết quả.** Tải ảnh PNG đang xem, `metrics.json`, `metrics.csv`, `03_cdf.csv` hoặc `07_archive.bin` (ALF2). Máy chủ xóa thư mục tạm sau mỗi lượt xử lý.
 
 **Ảnh mẫu tùy chọn.** Đặt `healthy.jpg`, `early.jpg` và `late.jpg` trong `data/web_samples/`. Khi thiếu mẫu, bản cục bộ tìm JPG trong thư mục lớp tương ứng ở `data/raw/color/`. Bản chia sẻ chỉ dùng các mẫu được đặt riêng trong `data/web_samples/`. Xem [cách khôi phục tài nguyên M3 và M4](#khôi-phục-tài-nguyên-riêng).
+
+### Nhận diện AI
+
+Chọn ảnh, mở [tab AI](http://127.0.0.1:8501/#ai) bên cạnh M7 và bấm **Phân tích AI**. Chỉ thao tác này gửi bản màu đã bỏ siêu dữ liệu đến [AgriLeaf trên Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease). Space có thể chuyển ảnh sang Gemini để nhận xét. Chỉ dùng ảnh bạn được phép chia sẻ.
+
+EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **Mốc sương**. Web cảnh báo khi điểm cao nhất dưới 70% hoặc nhận xét không khớp với dự đoán. Nếu Gemini gặp lỗi, bạn vẫn xem được điểm phân loại. Chọn **Xuất kết quả** trên tab AI để tải JSON. Xem [cách đọc kết quả](docs/DEVELOPMENT.md#nhận-diện-ai).
 
 ## Cloudflare
 

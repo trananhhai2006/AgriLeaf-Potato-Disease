@@ -9,6 +9,7 @@ import threading
 from pathlib import Path
 
 import numpy as np
+import httpx
 from flask import Flask, abort, jsonify, render_template, request, send_file
 from PIL import Image
 
@@ -16,6 +17,7 @@ import main_pipeline
 from modules.controls import SLIDERS
 from modules.m01_core.basic_metrics import histogram
 from modules.m06_edges import DETECTORS
+from web import prediction
 
 DATA = main_pipeline.ROOT / "data"
 MAX_BYTES = 8 * 1024**2
@@ -43,6 +45,7 @@ app.config.update(
 )
 # Limit peak memory from FFT workspaces on large uploads.
 processing = threading.Lock()
+predicting = threading.Lock()
 
 
 def sample_paths():
@@ -183,6 +186,26 @@ def process():
             qa=json.loads((out / "qa_baseline.json").read_text(encoding="utf8")),
             histograms=histograms,
         )
+
+
+@app.post("/api/predict")
+def classify():
+    if (request.headers.get("X-AgriLeaf-AI") != "consent"
+            or request.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin"):
+        return jsonify(error="Hãy xác nhận gửi ảnh bằng nút Phân tích AI."), 403
+    if not predicting.acquire(blocking=False):
+        return jsonify(error="AI đang xử lý ảnh khác. Vui lòng thử lại sau ít giây."), 429
+    try:
+        _, preview, _, _ = read_input()
+        return jsonify(prediction.predict(preview))
+    except InvalidInput as exc:
+        return jsonify(error=str(exc)), 400
+    except (TimeoutError, httpx.TimeoutException):
+        return jsonify(error="AI phản hồi quá lâu. Hãy thử lại sau."), 504
+    except (httpx.HTTPError, ValueError, OSError):
+        return jsonify(error="Chưa nhận được kết quả từ Hugging Face. Bạn vẫn có thể dùng M1–M7."), 502
+    finally:
+        predicting.release()
 
 
 @app.post("/api/process")

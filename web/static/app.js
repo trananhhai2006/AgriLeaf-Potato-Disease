@@ -62,6 +62,7 @@ function status() {
   $("#export").disabled = busy || !result;
   $("#apply span").textContent = busy ? "Đang xử lý…" : "Áp dụng tham số";
   $("#expand").disabled = !result || busy;
+  aiPanel.sync(busy);
 }
 
 function lock(value) {
@@ -104,6 +105,7 @@ async function processImage(next, apply = false) {
     $("#size").textContent = (scaled ? "Đã thu nhỏ · " : "") + result.size.join(" × ") + " px";
     $("#size").title = "Kích thước gốc " + result.original.join(" × ") + " px";
     $("#before").src = png("original");
+    if (!apply) aiPanel.setImage(png("original"), filename);
     $("#empty").hidden = true;
     $("#compare").hidden = false;
     if (apply && pendingView) selectStage(...pendingView);
@@ -233,11 +235,19 @@ function renderView() {
 
 function selectStage(stage, view) {
   active = stage;
+  const ai = active === 8;
+  $("#ai-panel").hidden = !ai;
+  $("#viewer").hidden = $("#settings").hidden = ai;
+  $("#analysis").hidden = ai || !result;
+  $("#export").setAttribute("aria-label", ai ? "Xuất kết quả AI (JSON)" : "Xuất kết quả");
+  menu(false);
+  status();
   for (const button of $$("#stages button")) {
     if (Number(button.dataset.stage) === active) {
       button.setAttribute("aria-current","step");
     } else button.removeAttribute("aria-current");
   }
+  if (ai) return;
   const group = $("#group-" + active);
   if (group) group.open = true;
   if (!result) return;
@@ -281,7 +291,7 @@ function menu(open) {
 $("#help").onclick = () => $("#guide").showModal();
 $("#guide button").onclick = () => $("#guide").close();
 $("#error button").onclick = () => $("#error").hidden = true;
-$("#export").onclick = () => menu($("#menu").hidden);
+$("#export").onclick = () => active === 8 ? aiPanel.save() : menu($("#menu").hidden);
 $("#save-view").onclick = () => download("view");
 for (const button of $$("[data-save]")) button.onclick = () => { download(button.dataset.save); menu(false); };
 document.addEventListener("click", event => {
@@ -344,7 +354,7 @@ $("#wipe").oninput = event => $("#compare").style.setProperty("--split",event.ta
 $("#expand").onclick = toggleLarge;
 
 syncSliders();
-selectStage(1);
+selectStage(location.hash === "#ai" ? 8 : 1);
 status();
 const first = $("[data-sample]");
 if (first) processImage(first.dataset.sample);

@@ -20,6 +20,14 @@ Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flas
 
 **Ảnh mẫu tùy chọn.** Đặt các tệp `healthy.jpg`, `early.jpg` và `late.jpg` trong `data/web_samples/`. Nếu thiếu một mẫu, bản cục bộ tìm JPG trong thư mục lớp tương ứng ở `data/raw/color/`. Chỉ dùng ảnh bạn được phép chia sẻ. Bản clone công khai không kèm ảnh, dữ liệu riêng hay tài nguyên tham chiếu M3 và M4. Xem [cách khôi phục](#khôi-phục-tài-nguyên-riêng).
 
+## Nhận diện AI
+
+- Mở [tab AI](http://127.0.0.1:8501/#ai) hoặc chọn **Nhận diện AI** cạnh M7. Việc chọn ảnh, đổi tab và chạy M1–M7 không gọi Space.
+- **Phân tích AI** gọi `POST /api/predict` trên Flask. Máy chủ kiểm tra ảnh và mã hóa lại thành PNG RGB tối đa 1.024 px mỗi chiều, bỏ siêu dữ liệu và thay tên tệp bằng `leaf.png`. Ảnh này chưa qua bộ lọc M1–M7. [Space](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease) nhận ảnh và có thể gửi tiếp sang Gemini. Việc xóa tệp tạm trên AgriLeaf không kiểm soát lưu trữ bên thứ ba.
+- Điểm softmax chỉ so sánh ba nhãn có sẵn. Ảnh ngoài phạm vi vẫn có thể được gán nhãn. Khi thấy **Cần kiểm tra lại**, hãy thử ảnh rõ nét của một lá khoai tây. Khi Gemini không khả dụng, web giữ điểm EfficientNet và thông báo thiếu nhận xét.
+- Có thể quay về M1–M7 khi đang đợi. Chọn ảnh khác sẽ bỏ kết quả cũ trong trình duyệt. Máy chủ có thể vẫn đang hoàn tất yêu cầu trước. Nếu bận, hãy thử lại sau.
+- [Mã gọi API](../web/prediction.py) dùng HTTPX với [giao thức Gradio của Space](https://hai31-agrileaf-potato-disease.hf.space/gradio_api/openapi.json), không cần khóa Gemini trên máy người dùng. Khi chạy bằng Cloudflare Containers, [Worker](../cloudflare/worker.mjs) chỉ [cho phép kết nối HTTPS](https://developers.cloudflare.com/containers/configuration/outbound-traffic/) đến các đường dẫn tải ảnh, yêu cầu phân loại và đọc kết quả của Space.
+
 ## Cloudflare
 
 | Nhu cầu | Cách chạy | Khi tắt máy |
