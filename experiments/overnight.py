@@ -13,7 +13,8 @@ import psutil
 from PIL import Image
 
 from experiments.local_package import verify
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 from modules.m04_core.convolution import byte
 from modules.m06_edges import DETECTORS, _edges
 
@@ -100,7 +101,7 @@ def main(out):
         t = threading.Thread(target=memory, args=(stop, rss))
         t.start()
         try:
-            r = run(parse(["--input", str(p), "--output", str(folder), "--seed", str(SEED)]), times)
+            r = run(Options(p, folder, seed=SEED), times)
             stop.set()
             assert verify(folder) == r["stages"][-1]["sha256"]
             record.update(
@@ -144,14 +145,12 @@ def main(out):
         if name == "broken":
             p.write_bytes(b"bad image")
         try:
-            run(parse(["--input", str(p), "--output", str(out / name)]))
-        except (OSError, SystemExit):
+            run(Options(p, out / name))
+        except (OSError, ValueError):
             assert not (out / name).exists()
         else:
             raise AssertionError(name)
-    repeated = run(
-        parse(["--input", str(original), "--output", str(out / "repeat"), "--seed", str(SEED)])
-    )
+    repeated = run(Options(original, out / "repeat", seed=SEED))
     base = out / rows[0]["image_id"]
     prev = json.loads((base / "metrics.json").read_bytes())
     for r in (prev, repeated):

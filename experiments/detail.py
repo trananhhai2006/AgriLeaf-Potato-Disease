@@ -12,7 +12,8 @@ import pandas as pd
 from PIL import Image
 from skimage.metrics import structural_similarity
 
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 from modules.demo import locate
 from modules.m04_core.config import template
 from modules.m04_core.convolution import byte, kernel, separable
@@ -81,7 +82,7 @@ def controls():
     test("tiny", bg[:8, :8])
     p = ROOT / "calibration"
     if not p.exists():
-        run(parse(["--input", str(CAL), "--output", str(p), "--seed", "45607"]))
+        run(Options(CAL, p, seed=45607))
     for name in ["01_gray", "02_photo", "03_matched", "03_norm_local"]:
         test(name, np.asarray(Image.open(p / (name + ".png"))))
     pd.DataFrame(rows).to_csv(ROOT / "matching.csv", index=False)

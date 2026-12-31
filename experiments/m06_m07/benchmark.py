@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import random
 from collections import Counter
-from pathlib import Path
-from statistics import mean, median
-from zipfile import ZipFile
 from contextlib import nullcontext
+from pathlib import Path
+from statistics import mean
+from zipfile import ZipFile
 
 import cv2
 import numpy as np
@@ -21,25 +20,22 @@ from experiments.m06_m07.reference import (
     rle_encode,
     sobel_numpy,
 )
+from experiments.plantvillage import (
+    CLASSES,
+    DEFAULT_ARCHIVE,
+    ROOT,
+    decode_rgb,
+    process_to_m5,
+    save_rgb,
+    write_report,
+)
 from modules.m01_quality import rgb_to_gray
-from modules.m02_point_piecewise import process_image
-from modules.m03_histogram import process_histogram
-from modules.m04_spatial_filter import process_spatial
-from modules.m05_frequency import process_frequency
 from modules.m06_edges import process_edges
 from modules.m07_compression import compress_image
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_ARCHIVE = ROOT.parent / "archive.zip"
 DEFAULT_OUTPUT = ROOT / "outputs/research/m06_m07"
-CLASSES = ("Potato___Early_blight", "Potato___Late_blight", "Potato___healthy")
 SAMPLE_PER_CLASS = 12
 SEED = 607
-
-
-def _write_rgb(path: Path, rgb: np.ndarray) -> None:
-    if not cv2.imwrite(str(path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)):
-        raise OSError(f"Cannot write M6/M7 sample image: {path}")
 
 
 def _opencv_numpy_errors(gray: np.ndarray) -> dict[str, float]:
@@ -164,17 +160,8 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
         saved_examples = set()
         for index, (label, member) in enumerate(selected, 1):
             original_bytes = (source / member).read_bytes() if directory else source.read(member)
-            encoded = np.frombuffer(original_bytes, dtype=np.uint8)
-            bgr = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
-            if bgr is None:
-                raise ValueError(f"Cannot decode source JPG: {member}")
-            image = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-
-            m2 = process_image(image)
-            leaf, lesion = m2["leaf_mask"], m2["lesion_mask"]
-            m3 = process_histogram(m2["rgb"], leaf, lesion, m2)
-            m4 = process_spatial(m3["rgb"], leaf, lesion, m3)
-            m5 = process_frequency(m4["rgb"], leaf, lesion, m4)
+            image = decode_rgb(original_bytes, member)
+            leaf, lesion, _, m5 = process_to_m5(image)
             m6 = process_edges(m5["rgb"], leaf, lesion, m5, detector="canny")
             m7 = compress_image(m6["rgb"], m6, compression_level=6)
             if not m7["round_trip_exact"]:
@@ -216,12 +203,11 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
             )
 
             if label not in saved_examples:
-                prefix = image_id
-                _write_rgb(assets / f"{prefix}_input.png", image)
-                _write_rgb(assets / f"{prefix}_m6.png", m6["rgb"])
-                _write_rgb(assets / f"{prefix}_m7.png", m7["decoded_rgb"])
+                save_rgb(assets / f"{image_id}_input.png", image)
+                save_rgb(assets / f"{image_id}_m6.png", m6["rgb"])
+                save_rgb(assets / f"{image_id}_m7.png", m7["decoded_rgb"])
                 edge = (m6["edge_map"].astype(np.uint8) * 255)
-                if not cv2.imwrite(str(assets / f"{prefix}_edges.png"), edge):
+                if not cv2.imwrite(str(assets / f"{image_id}_edges.png"), edge):
                     raise OSError(f"Cannot write M6 edge map for {member}")
                 saved_examples.add(label)
             print(f"{index}/{len(selected)} {label} {image_id}", flush=True)
@@ -243,19 +229,9 @@ def build(archive_path: Path, output: Path, *, per_class: int = SAMPLE_PER_CLASS
         "compression_level": 6,
         **_summarize(rows),
     }
-    _write_csv(output / "sample_metrics.csv", rows)
-    (output / "summary.json").write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_report(output / "sample_metrics.csv", rows, summary)
     print(json.dumps(summary, ensure_ascii=True, indent=2))
     return summary
-
-
-def _write_csv(path: Path, rows: list[dict]) -> None:
-    with path.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def main() -> None:

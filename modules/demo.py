@@ -8,21 +8,19 @@ import numpy as np
 from .m04_core.config import TEMPLATE, locked, template
 from .m04_core.convolution import byte, correlate, kernel, separable
 from .m04_core.template_matching import match
-from .m05_core.filters import six_steps
+from .m05_core.filters import transfer
+from .m05_core.fourier import forward, invert, pad
 
 
 def locate(y):
     if not TEMPLATE.exists():
         return {"status": "missing_template", "matches": []}
-    if any(
-        n < round(m * min(locked()["matching"]["scales"]))
-        for n, m in zip(y.shape, template().shape)
-    ):
-        return {"status": "no_match", "reason": "template_too_large", "matches": []}
     opt = locked()["matching"]
-    return match(
-        y, template(), scales=opt["scales"], threshold=opt["threshold"], min_cos=opt["min_cos"]
-    )
+    target = template()
+    scale = min(opt["scales"])
+    if any(n < round(m * scale) for n, m in zip(y.shape, target.shape)):
+        return {"status": "no_match", "reason": "template_too_large", "matches": []}
+    return match(y, target, scales=opt["scales"], threshold=opt["threshold"], min_cos=opt["min_cos"])
 
 
 def spatial(y, k, seed, save, sigma=1.0):
@@ -69,27 +67,33 @@ def spatial(y, k, seed, save, sigma=1.0):
 
 
 def frequency(y, d0, save, order=2, selected="gaussian"):
-    trace = {}
+    # All six filters share the same padded image and forward transform.
+    padded, region = pad(y)
+    spectrum = forward(padded)
     step = np.tile((np.arange(256) >= 128) * 255.0, (64, 1))
-    rows = []
+    step_spectrum = forward(step)
+    trace, rows = {}, []
     for family in ("ideal", "gaussian", "butterworth"):
-        response = six_steps(step, family, d0, order=order, padding="none")[5]
+        response, _ = invert(transfer(step.shape, family, d0, order) * step_spectrum)
         rows.append(byte(128 + 3 * (response - step)))
         trace[family] = {"min_step": float(response.min()), "max_step": float(response.max())}
-        for high in (False, True):
-            a, f, h, g, z, crop, err = six_steps(y, family, d0, order=order, high=high)
-            key = "high" if high else "low"
-            save("05_" + family + "_" + key, byte(crop + 128 if high else crop))
+        for high, key in ((False, "low"), (True, "high")):
+            mask = transfer(padded.shape, family, d0, order, high)
+            filtered = mask * spectrum
+            inverse, err = invert(filtered)
+            crop = inverse[region]
+            image = byte(crop + 128 if high else crop)
+            save(f"05_{family}_{key}", image)
             trace[family][key] = {"imag_error": float(err), "rms": float(np.sqrt(np.mean(crop**2)))}
             if family == selected and not high:
-                clean = byte(crop)
-                for name, img in [
-                    ("05_pad", a),
-                    ("spectrum", np.log1p(abs(f))),
-                    ("05_transfer", h),
-                    ("05_filtered_spectrum", np.log1p(abs(g))),
-                    ("05_inverse", z),
+                clean = image
+                for name, values in [
+                    ("05_pad", padded),
+                    ("spectrum", np.log1p(abs(spectrum))),
+                    ("05_transfer", mask),
+                    ("05_filtered_spectrum", np.log1p(abs(filtered))),
+                    ("05_inverse", inverse),
                 ]:
-                    save(name, byte(cv2.normalize(img, None, 0, 255, cv2.NORM_MINMAX)))
+                    save(name, byte(cv2.normalize(values, None, 0, 255, cv2.NORM_MINMAX)))
     save("05_ringing", np.vstack(rows))
     return clean, trace

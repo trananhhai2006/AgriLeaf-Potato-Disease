@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 
 import json
-from .data import CONFIG, LAB, M3, read, write, m, subset, load, sha
+from .data import simulated_report, CONFIG, LAB, M3, read, write, m, subset, load, sha
 from .scenes import scene, CASES, byte
 from modules.m05_frequency import process_frequency
 from modules.m04_spatial_filter import process_spatial
@@ -122,19 +122,7 @@ def one(row):
         if k
         in ["module", "image_id", "version", "mask_trusted", "review_required", "config_sha256"]
     }
-    meta = {
-        k: q[k]
-        for k in (
-            "module",
-            "version",
-            "image_id",
-            "config_sha256",
-            "review_required",
-            "mask_trusted",
-            "m5_decision",
-            "periodic_noise",
-        )
-    }
+    meta = simulated_report(q)
     logs = []
     reports = []
     hp = []

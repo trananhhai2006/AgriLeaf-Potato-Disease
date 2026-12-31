@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 from modules.archive import decode
 
 from .local_report import report
@@ -62,7 +63,7 @@ def build(work):
         p = dest / "data/raw" / (key + ".jpg")
         shutil.copyfile(Path("data/raw") / row["path"], p)
         assert sha256(p.read_bytes()).hexdigest() == row["sha256"]
-        results[key] = run(parse(["--input", str(p), "--output", str(dest / "outputs" / key)]))
+        results[key] = run(Options(p, dest / "outputs" / key))
         results[key]["id"] = row["image_id"]
     write_json(
         dest / "sources.json",

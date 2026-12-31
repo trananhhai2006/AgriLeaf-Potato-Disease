@@ -5,7 +5,8 @@ import sys
 from hashlib import sha256
 from pathlib import Path
 
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 
 
 def check(stress, out):
@@ -20,7 +21,7 @@ def check(stress, out):
         "d0": (0.09, "05_freq_clean"),
         "order": (8, "05_butterworth_low"),
         "family": ("butterworth", "05_freq_clean"),
-        "amount": (0, "06_sharpened"),
+        "amount": (0.0, "06_sharpened"),
         "canny-low": (10, "06_edges"),
         "canny-high": (70, "06_edges"),
         "seed": (42, "04_noise_gaussian"),
@@ -28,10 +29,10 @@ def check(stress, out):
     results = {}
     for flag, (value, name) in {"base": (None, ""), **options}.items():
         dest = out / flag
-        args = ["--input", str(source), "--output", str(dest), "--gamma", "1"]
+        overrides = {"gamma": 1.0}
         if flag != "base":
-            args.extend(["--" + flag, str(value)])
-        r = run(parse(args))
+            overrides[flag.replace("-", "_")] = value
+        r = run(Options(source, dest, **overrides))
         if name:
 
             def digest(path, name=name):

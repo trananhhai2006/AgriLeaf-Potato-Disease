@@ -10,7 +10,7 @@ from modules.m05_core.fourier import forward, invert
 from modules.m05_core.filters import notch, band, transfer
 from modules.m05_core.policy import strength, reconstruct, measures
 from modules.m05_core.spectrum import describe
-from .data import OUT, LAB, M4, m, subset, load, write
+from .data import simulated_report, OUT, LAB, M4, m, subset, load, write
 from .scenes import scene, byte
 
 
@@ -117,19 +117,7 @@ def candidate_timings():
     rows = []
     for r in subset("calibration").iloc[::7].itertuples():
         x, _, a, b, q = load(r)
-        meta = {
-            k: q[k]
-            for k in (
-                "module",
-                "version",
-                "image_id",
-                "config_sha256",
-                "review_required",
-                "mask_trusted",
-                "m5_decision",
-                "periodic_noise",
-            )
-        }
+        meta = simulated_report(q)
         for j in (2, 3, 5):
             v = process_frequency(scene(x, r.image_id, j)[0], a, b, meta)
             rows.append(

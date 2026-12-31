@@ -3,7 +3,8 @@ from pathlib import Path
 
 import numpy as np
 
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 from modules.demo import locate
 
 
@@ -18,8 +19,8 @@ def sweep(root):
         p = next(r for r in csv.DictReader(f) if r["split"] == "evaluation")
     rows = {}
     for key, val in [
-        ("default", 0),
-        ("repeat", 0),
+        ("default", None),
+        ("repeat", None),
         ("gamma", 0.65),
         ("low", 10),
         ("high", 120),
@@ -27,10 +28,8 @@ def sweep(root):
         ("kernel", 3),
         ("seed", 608),
     ]:
-        args = ["--input", str(Path("data/raw") / p["path"]), "--output", str(root / "sweep" / key)]
-        if val:
-            args += ["--" + key, str(val)]
-        r = run(parse(args))
+        overrides = {key: val} if val is not None else {}
+        r = run(Options(Path("data/raw") / p["path"], root / "sweep" / key, **overrides))
         r["M4"].pop("timing")
         if key == "default":
             base = r

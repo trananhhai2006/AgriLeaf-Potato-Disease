@@ -9,11 +9,13 @@ from PIL import Image
 from experiments.m04 import data
 from main_pipeline import parse, run
 from modules import archive as ar
+from modules.demo import frequency
 from modules.m01_core.basic_metrics import diagnose, measure, rgb_to_gray
 from modules.m02_core import point_operations as op
 from modules.m03_core.config import locked as m3
 from modules.m03_core.histogram import distribution, match_lut
 from modules.m04_core.config import locked as m4
+from modules.m04_core.convolution import byte
 from modules.m04_core.template_matching import match, similarity
 from modules.m04_spatial_filter import process_spatial
 from modules.m05_core.filters import six_steps
@@ -117,6 +119,19 @@ def test_handoff_veto(uid):
     assert v["inherited_review"] and v["review_required"] and np.array_equal(v["rgb"], x)
     with pytest.raises(ValueError):
         process_frequency(x, a, b, dict(z, config_sha256="bad"))
+
+
+def test_demo_filters_match_independent_six_steps():
+    y = np.random.default_rng(607).integers(0, 256, (37, 43), dtype=np.uint8)
+    images = {}
+    clean, trace = frequency(y, 0.18, images.__setitem__, order=3, selected="butterworth")
+    for family in ("ideal", "gaussian", "butterworth"):
+        for high, key in ((False, "low"), (True, "high")):
+            *_, crop, err = six_steps(y, family, 0.18, order=3, high=high)
+            np.testing.assert_array_equal(images[f"05_{family}_{key}"], byte(crop + 128 if high else crop))
+            np.testing.assert_allclose(trace[family][key]["rms"], np.sqrt(np.mean(crop**2)))
+            np.testing.assert_allclose(trace[family][key]["imag_error"], err)
+    np.testing.assert_array_equal(clean, images["05_butterworth_low"])
 
 
 def test_tuning_and_lineage(tmp_path):

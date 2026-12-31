@@ -11,8 +11,8 @@ from tkinter import filedialog, ttk
 import cv2
 from PIL import Image, ImageTk
 
-from main_pipeline import ROOT, parse, run
-from modules.controls import SLIDERS
+from main_pipeline import ROOT, run
+from modules.controls import FAMILIES, SLIDERS, Options
 
 VIEWS = {
     "M1 · Xám": "01_gray",
@@ -81,7 +81,7 @@ class Demo:
         ]:
             ttk.Button(bar, text=text, command=action).pack(side="left", padx=3)
         self.family = ttk.Combobox(
-            bar, width=13, values=["gaussian", "butterworth", "ideal"], state="readonly"
+            bar, width=13, values=FAMILIES, state="readonly"
         )
         self.family.pack(side="left", padx=4)
         self.view = ttk.Combobox(bar, width=20, values=list(VIEWS), state="readonly")
@@ -159,8 +159,8 @@ class Demo:
     def reset(self):
         if self.busy:
             return
-        self.seed.set("607")
-        self.family.current(0)
+        self.seed.set(str(Options.seed))
+        self.family.set(Options.family)
         for k, var in self.vars.items():
             var.set(SLIDERS[k].default)
         if self.path:
@@ -170,30 +170,23 @@ class Demo:
         if self.busy:
             self.status.set("Đang xử lý lượt trước. Vui lòng đợi rồi áp dụng lại.")
             return
-        if (
-            not self.seed.get().isascii()
-            or not self.seed.get().isdigit()
-            or len(self.seed.get()) > 9
-        ):
+        seed = self.seed.get()
+        if not seed.isascii() or not seed.isdigit() or len(seed) > 9:
             self.status.set("Seed cần từ 1 đến 9 chữ số.")
             return
         if not self.path:
             self.status.set("Hãy chọn một ảnh.")
             return
-        if (
-            self.vars["low"].get() >= self.vars["high"].get()
-            or self.vars["canny-low"].get() >= self.vars["canny-high"].get()
-        ):
-            self.status.set("Cần A < B và Canny thấp < cao. Tham số mới chưa được áp dụng.")
-            return
         out = ROOT / "outputs/live" / datetime.now().strftime("%Y%m%d_%H%M%S_%f")
-        argv = ["--input", str(self.path), "--output", str(out), "--family", self.family.get()]
-        for k, v in self.vars.items():
-            argv.extend(["--" + k, str(v.get())])
-        argv.extend(["--seed", self.seed.get()])
+        values = {key.replace("-", "_"): var.get() for key, var in self.vars.items()}
+        try:
+            options = Options(self.path, out, family=self.family.get(), seed=int(seed), **values)
+        except ValueError:
+            self.status.set("Kiểm tra ảnh và tham số. Cần A < B và Canny thấp < cao.")
+            return
         self.status.set("Đang xử lý…")
         self.busy = True
-        job = self.pool.submit(lambda: run(parse(argv)))
+        job = self.pool.submit(run, options)
         self.root.after(60, self.finish, job, out)
 
     def finish(self, job, out):

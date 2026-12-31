@@ -140,8 +140,7 @@ def assess(rgb: RGB, params: dict, leaf: Mask | None = None) -> dict:
     values, grids = features(rgb, leaf, window=min(params["window"], *rgb.shape[:2]))
     if leaf is not None:
         values.update(sensitivity(old.rgb_to_gray(rgb), leaf, values))
-    frame = pd.DataFrame([values]).fillna(value=np.nan)
-    frame["leaf_sharpness"] = pd.to_numeric(frame.leaf_sharpness)
+    frame = pd.DataFrame([{k: np.nan if v is None else v for k, v in values.items()}])
     flags = classify(frame, params).iloc[0].to_dict()
     if leaf is None:
         flags["mask"] = False

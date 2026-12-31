@@ -13,6 +13,7 @@ from time import perf_counter
 import cv2
 import numpy as np
 
+from modules.controls import FAMILIES, Options
 from modules.demo import frequency, locate, spatial
 from modules.m01_core.basic_metrics import (
     diagnose,
@@ -91,7 +92,7 @@ def normalize_photo(photo: np.ndarray, out: Path, save, report: dict) -> np.ndar
     return matched if not np.ptp(photo) else clahe
 
 
-def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
+def run(args: Options, timings: dict | None = None) -> dict:
     """Process a fresh image. Optional wall times include per-stage artifact I/O."""
     start = last = perf_counter()
 
@@ -111,20 +112,25 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
         raise ValueError("use an empty output directory")
     out.mkdir(parents=True, exist_ok=True)
 
+    png_sizes = {}
+
     def save(name, a):
-        (out / (name + ".png")).write_bytes(cv2.imencode(".png", a)[1].tobytes())
+        data = cv2.imencode(".png", a)[1].tobytes()
+        png_sizes[name] = (out / (name + ".png")).write_bytes(data)
+        return data
 
     rows = []
 
     def stage(name, y):
         np.save(out / (name + ".npy"), y)
         save(name, y)
-        rows.append(dict(stage=name, sha256=sha256(y.tobytes()).hexdigest(), **measure(y)))
-        return y
+        metrics = measure(y)
+        rows.append(dict(stage=name, sha256=sha256(y.tobytes()).hexdigest(), **metrics))
+        return metrics
 
-    y = stage("01_gray", rgb_to_gray(rgb))
+    y = rgb_to_gray(rgb)
+    qa = stage("01_gray", y)
     limits = locked()["legacy"]
-    qa = measure(y)
     flags = diagnose(qa, limits)
     write_json(
         out / "qa_baseline.json",
@@ -142,28 +148,15 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
         if args.gamma is not None
         else (0.8 if flags["dark"] else 1.2 if flags["bright"] else 1.0)
     )
-    report = {
-        "input_sha256": sha256(args.input.read_bytes()).hexdigest(),
-        "parameters": {
-            "gamma": gamma,
-            "low": args.low,
-            "high": args.high,
-            "kernel": args.kernel,
-            "d0": args.d0,
-            "seed": args.seed,
-            "sigma": args.sigma,
-            "order": args.order,
-            "family": args.family,
-            "amount": args.amount,
-            "canny_low": args.canny_low,
-            "canny_high": args.canny_high,
-        },
-    }
+    parameters = {k: v for k, v in vars(args).items() if k not in ("input", "output")}
+    parameters["gamma"] = gamma
+    report = {"input_sha256": sha256(args.input.read_bytes()).hexdigest(), "parameters": parameters}
     masks = process_image(rgb)
     save("02_negative", op.negative(y))
     save("02_log", op.logarithm(y))
     save("02_stretch", op.apply_lut(y, op.make_lut(op.stretch, *op.endpoints(y))))
-    photo = stage("02_photo", op.apply_lut(y, op.make_lut(op.gamma_correct, gamma)))
+    photo = op.apply_lut(y, op.make_lut(op.gamma_correct, gamma))
+    stage("02_photo", photo)
     roi = op.slicing(photo, args.low, args.high)
     save("02_roi_mask", roi)
     save("02_slice2", op.slicing(photo, args.low, args.high, 2))
@@ -174,27 +167,22 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
     save("02_overlay", overlay[:, :, ::-1])
     save("02_leaf", masks["leaf_mask"].astype("uint8") * 255)
     mark("M2")
-    norm = stage("03_norm_local", normalize_photo(photo, out, save, report))
+    norm = normalize_photo(photo, out, save, report)
+    stage("03_norm_local", norm)
     mark("M3")
     location = locate(norm)
     report["location"] = location
     vis = cv2.cvtColor(norm, cv2.COLOR_GRAY2BGR)
-    if b := location.get("candidate"):
-        cv2.rectangle(
-            vis,
-            (b["x"], b["y"]),
-            (b["x"] + b["width"] - 1, b["y"] + b["height"] - 1),
-            (0, 220, 255),
-            1,
-        )
-    for b in location["matches"]:
-        cv2.rectangle(
-            vis,
-            (b["x"], b["y"]),
-            (b["x"] + b["width"] - 1, b["y"] + b["height"] - 1),
-            (0, 210, 70),
-            2,
-        )
+
+    def draw_box(box, color, thickness):
+        x, y = box["x"], box["y"]
+        end = (x + box["width"] - 1, y + box["height"] - 1)
+        cv2.rectangle(vis, (x, y), end, color, thickness)
+
+    if candidate := location.get("candidate"):
+        draw_box(candidate, (0, 220, 255), 1)
+    for match in location["matches"]:
+        draw_box(match, (0, 210, 70), 2)
     save("04_location", vis)
     clean, report["M4"] = spatial(norm, args.kernel, args.seed, save, args.sigma)
     stage("04_spatial_clean", clean)
@@ -208,9 +196,10 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
     save("06_laplacian_trial", trial)
     stage("06_sharpened", result)
     for k, a in maps.items():
-        save("06_edge_" + k, a)
+        png = save("06_edge_" + k, a)
+        if k == "canny":
+            (out / "06_edges.png").write_bytes(png)  # Legacy filename used by the reports.
     edges = maps["canny"]
-    save("06_edges", edges)
     mark("M6")
     planes = result, roi, edges
     blob, report["M7"] = encode_archive(*planes)
@@ -220,7 +209,7 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
     report["M7"].update(
         verified_planes=3,
         sha256=sha256(blob).hexdigest(),
-        png_bytes=sum(len(cv2.imencode(".png", x)[1]) for x in planes),
+        png_bytes=png_sizes["06_sharpened"] + png_sizes["02_roi_mask"] + png_sizes["06_edge_canny"],
     )
     with (out / "metrics.csv").open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())
@@ -234,49 +223,26 @@ def run(args: argparse.Namespace, timings: dict | None = None) -> dict:
     return report
 
 
-def parse(argv=None):
-    p = argparse.ArgumentParser(description=__doc__)
+def parse(argv=None) -> Options:
+    p = argparse.ArgumentParser(description=__doc__, argument_default=argparse.SUPPRESS)
     p.add_argument("--input", type=Path, required=True, help="one RGB or grayscale image")
-    p.add_argument(
-        "--output", type=Path, required=True, help="new or empty directory for this image"
-    )
+    p.add_argument("--output", type=Path, required=True, help="new or empty output directory")
     p.add_argument("--gamma", type=float, help="positive exponent, default from M1")
-    p.add_argument("--low", type=int, default=33, help="inclusive ROI lower level")
-    p.add_argument("--high", type=int, default=78, help="inclusive ROI upper level")
-    p.add_argument("--kernel", type=int, default=5, choices=range(3, 16, 2))
-    p.add_argument("--d0", type=float, default=0.18, help="cutoff in cycles per pixel [1e-6,0.5]")
-    p.add_argument("--seed", type=int, default=607, help="M4 noise seed")
-    p.add_argument(
-        "--sigma", type=float, default=1.0, help="spatial Gaussian sigma in pixels [0.1, 20]"
-    )
-    p.add_argument(
-        "--family",
-        choices=("ideal", "gaussian", "butterworth"),
-        default="gaussian",
-        help="applied low-pass filter",
-    )
-    p.add_argument("--order", type=int, default=2, help="Butterworth order [1, 32]")
-    p.add_argument("--amount", type=float, default=0.5, help="Laplacian strength [0,1], 0 disables")
-    p.add_argument("--canny-low", type=int, default=50)
-    p.add_argument("--canny-high", type=int, default=150)
-    a = p.parse_args(argv)
-    if (
-        not 0.1 <= a.sigma <= 20
-        or not 1 <= a.order <= 32
-        or not 0 <= a.amount <= 1
-        or not 0 <= a.canny_low < a.canny_high <= 2040
-    ):
-        p.error("require sigma 0.1..20, order 1..32, amount 0..1, 0 <= Canny low < high <= 2040")
-    if not a.input.is_file():
-        p.error("input file not found")
-    if (
-        not 0 <= a.low < a.high <= 255
-        or not 1e-6 <= a.d0 <= 0.5
-        or a.seed < 0
-        or (a.gamma is not None and not 0 < a.gamma < float("inf"))
-    ):
-        p.error("check input, 0 <= low < high <= 255, gamma > 0, 1e-6 <= d0 <= .5 and seed >= 0")
-    return a
+    p.add_argument("--low", type=int, help="inclusive ROI lower level")
+    p.add_argument("--high", type=int, help="inclusive ROI upper level")
+    p.add_argument("--kernel", type=int, choices=range(3, 16, 2))
+    p.add_argument("--d0", type=float, help="cutoff in cycles per pixel [1e-6,0.5]")
+    p.add_argument("--seed", type=int, help="M4 noise seed")
+    p.add_argument("--sigma", type=float, help="spatial Gaussian sigma in pixels [0.1, 20]")
+    p.add_argument("--family", choices=FAMILIES, help="applied low-pass filter")
+    p.add_argument("--order", type=int, help="Butterworth order [1, 32]")
+    p.add_argument("--amount", type=float, help="Laplacian strength [0,1], 0 disables")
+    p.add_argument("--canny-low", type=int)
+    p.add_argument("--canny-high", type=int)
+    try:
+        return Options(**vars(p.parse_args(argv)))
+    except ValueError as exc:
+        p.error(str(exc))
 
 
 if __name__ == "__main__":

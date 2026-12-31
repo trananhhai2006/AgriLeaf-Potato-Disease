@@ -12,7 +12,8 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from experiments.report_data import NAMES, ROOT, ST, prepare, read
 from experiments.submission_metadata import load_metadata
-from main_pipeline import parse, run, write_json
+from main_pipeline import run, write_json
+from modules.controls import Options
 
 
 def copy_runtime(dest: Path):
@@ -73,9 +74,7 @@ def build(work: Path, group_id: str | None = None):
         if sha256(src.read_bytes()).hexdigest() != row["sha256"]:
             raise ValueError("source mismatch")
         shutil.copyfile(src, p)
-        metrics = run(
-            parse(["--input", str(p), "--output", str(dest / "outputs" / label), "--seed", "45607"])
-        )
+        metrics = run(Options(p, dest / "outputs" / label, seed=45607))
         previous = read(ST / row["image_id"] / "metrics.json")
         for m in (metrics, previous):
             m["M4"].pop("timing")
@@ -86,9 +85,7 @@ def build(work: Path, group_id: str | None = None):
 
     p = dest / "data/raw/Calibration.jpg"
     shutil.copyfile(CAL, p)
-    r = run(
-        parse(["--input", str(p), "--output", str(dest / "outputs/Calibration"), "--seed", "45607"])
-    )
+    r = run(Options(p, dest / "outputs/Calibration", seed=45607))
     prior = read(ROOT / "calibration/metrics.json")
     for record in [r, prior]:
         record["M4"].pop("timing")

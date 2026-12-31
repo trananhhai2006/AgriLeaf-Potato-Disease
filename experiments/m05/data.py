@@ -27,6 +27,13 @@ SEED = 45605
 CONFLICT = {"cb183430d7d4a9dc", "bb8afc21170d60d4"}
 
 
+def simulated_report(report):
+    """Keep M4 handoff metadata, excluding measurements of the clean image."""
+    keys = ("module", "version", "image_id", "config_sha256", "review_required",
+            "mask_trusted", "m5_decision", "periodic_noise")
+    return {key: report[key] for key in keys}
+
+
 def handoff():
     d = pd.read_csv(M4 / "m05_handoff.csv", dtype={"image_id": str})
     assert len(d) == d.image_id.nunique() == 2152

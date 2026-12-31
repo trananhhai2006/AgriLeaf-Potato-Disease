@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import html
 import json
 from pathlib import Path
@@ -12,49 +11,33 @@ from zipfile import ZipFile
 import cv2
 import numpy as np
 
-from modules.m01_quality import rgb_to_gray
-from modules.m02_point_piecewise import process_image
-from modules.m03_histogram import process_histogram
-from modules.m04_spatial_filter import process_spatial
-from modules.m05_frequency import process_frequency
+from experiments.plantvillage import (
+    CLASS_COUNTS,
+    CLASSES,
+    DEFAULT_ARCHIVE,
+    ROOT,
+    decode_rgb,
+    process_to_m5,
+    save_rgb,
+    write_report,
+)
 
-ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_ARCHIVE = ROOT.parent / "archive.zip"
 DEFAULT_OUTPUT = ROOT / "outputs/research/m05/real_review"
-CLASSES = ("Potato___Early_blight", "Potato___Late_blight", "Potato___healthy")
-EXPECTED_IMAGES = 2152
-
-
-def _save_rgb(path: Path, image: np.ndarray) -> None:
-    if not cv2.imwrite(str(path), cv2.cvtColor(image, cv2.COLOR_RGB2BGR)):
-        raise OSError(f"Cannot write review image: {path}")
+EXPECTED_IMAGES = sum(CLASS_COUNTS.values())
 
 
 def _mask_overlay(image: np.ndarray, leaf: np.ndarray, lesion: np.ndarray) -> np.ndarray:
     overlay = image.copy()
-    contours, _ = cv2.findContours(
-        leaf.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    cv2.drawContours(overlay, contours, -1, (0, 255, 0), 1)
-    contours, _ = cv2.findContours(
-        lesion.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    cv2.drawContours(overlay, contours, -1, (255, 0, 0), 1)
+    for mask, color in ((leaf, (0, 255, 0)), (lesion, (255, 0, 0))):
+        contours, _ = cv2.findContours(mask.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        cv2.drawContours(overlay, contours, -1, color, 1)
     return overlay
-
-
-def _write_csv(path: Path, rows: list[dict], fields: list[str]) -> None:
-    with path.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=fields, extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def _card(row: dict) -> str:
     uid = html.escape(row["image_id"])
     label = html.escape(row["label"].replace("Potato___", ""))
     label_value = html.escape(row["label"])
-    asset = html.escape(row.get("asset_prefix", row["image_id"]))
     reasons = html.escape(", ".join(json.loads(row["review_reasons"])))
     peaks = html.escape(row["peak_summary"])
     group = html.escape(row["queue_group"])
@@ -67,10 +50,10 @@ def _card(row: dict) -> str:
       <p>Review reasons: {reasons or "none reported"}</p>
       <p>Detected peak summary: {peaks or "none"}</p>
       <div class="images">
-        <figure><img loading="lazy" src="assets/{asset}_input.png"><figcaption>M4 output / M5 input</figcaption></figure>
-        <figure><img loading="lazy" src="assets/{asset}_spectrum.png"><figcaption>M5 spectrum</figcaption></figure>
-        <figure><img loading="lazy" src="assets/{asset}_masks.png"><figcaption>Leaf outline (green), candidate outline (red)</figcaption></figure>
-        <figure><img loading="lazy" src="assets/{asset}_output.png"><figcaption>M5 output ({html.escape(row["selected_filter"])})</figcaption></figure>
+        <figure><img loading="lazy" src="assets/{uid}_input.png"><figcaption>M4 output / M5 input</figcaption></figure>
+        <figure><img loading="lazy" src="assets/{uid}_spectrum.png"><figcaption>M5 spectrum</figcaption></figure>
+        <figure><img loading="lazy" src="assets/{uid}_masks.png"><figcaption>Leaf outline (green), candidate outline (red)</figcaption></figure>
+        <figure><img loading="lazy" src="assets/{uid}_output.png"><figcaption>M5 output ({html.escape(row["selected_filter"])})</figcaption></figure>
       </div>
       <label>Manual review outcome
         <select class="outcome">
@@ -196,16 +179,8 @@ def build(archive: Path, output: Path) -> dict:
             label = Path(member).parent.name
             if label not in CLASSES:
                 raise ValueError(f"Unexpected dataset class in archive: {label}")
-            encoded = np.frombuffer(source.read(member), dtype=np.uint8)
-            bgr = cv2.imdecode(encoded, cv2.IMREAD_COLOR)
-            if bgr is None:
-                raise ValueError(f"Cannot decode source image: {member}")
-            image = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-            m2 = process_image(image)
-            leaf, lesion = m2["leaf_mask"], m2["lesion_mask"]
-            m3 = process_histogram(m2["rgb"], leaf, lesion, m2)
-            m4 = process_spatial(m3["rgb"], leaf, lesion, m3)
-            m5 = process_frequency(m4["rgb"], leaf, lesion, m4)
+            image = decode_rgb(source.read(member), member)
+            leaf, lesion, m4, m5 = process_to_m5(image)
             uid = m5["image_id"]
             if not isinstance(uid, str) or not uid:
                 raise ValueError(f"Missing stable image ID for {member}")
@@ -220,16 +195,11 @@ def build(archive: Path, output: Path) -> dict:
             totals["filter_applied"] += int(m5["selected_filter"] != "identity")
             totals["images_with_raw_peaks"] += int(bool(m5["spectral_peaks"]))
             totals["inherited_review"] += int(m5["inherited_review"])
-            if m5["review_required"] or m5["spectral_uncertainty"]:
-                group = []
-                if m5["review_required"]:
-                    group.append("review_required")
-                if m5["spectral_uncertainty"]:
-                    group.append("spectral_uncertainty")
-                asset_prefix = uid
-                _save_rgb(assets / f"{uid}_input.png", m4["rgb"])
-                _save_rgb(assets / f"{uid}_output.png", m5["rgb"])
-                _save_rgb(assets / f"{uid}_masks.png", _mask_overlay(m4["rgb"], leaf, lesion))
+            group = [key for key in ("review_required", "spectral_uncertainty") if m5[key]]
+            if group:
+                save_rgb(assets / f"{uid}_input.png", m4["rgb"])
+                save_rgb(assets / f"{uid}_output.png", m5["rgb"])
+                save_rgb(assets / f"{uid}_masks.png", _mask_overlay(m4["rgb"], leaf, lesion))
                 if not cv2.imwrite(
                     str(assets / f"{uid}_spectrum.png"), m5["spectrum"]
                 ):
@@ -248,7 +218,6 @@ def build(archive: Path, output: Path) -> dict:
                         "image_id": uid,
                         "label": label,
                         "source_path": member,
-                        "asset_prefix": asset_prefix,
                         "queue_group": ",".join(group),
                         "inherited_review": m5["inherited_review"],
                         "review_required": m5["review_required"],
@@ -266,12 +235,7 @@ def build(archive: Path, output: Path) -> dict:
 
     if totals["images"] != EXPECTED_IMAGES:
         raise ValueError(f"Processed {totals['images']} images, expected {EXPECTED_IMAGES}")
-    expected_classes = {
-        "Potato___Early_blight": 1000,
-        "Potato___Late_blight": 1000,
-        "Potato___healthy": 152,
-    }
-    if class_counts != expected_classes:
+    if class_counts != CLASS_COUNTS:
         raise ValueError(f"Unexpected PlantVillage class counts: {class_counts}")
     fields = [
         "image_id",
@@ -289,7 +253,6 @@ def build(archive: Path, output: Path) -> dict:
         "notes",
     ]
     rows.sort(key=lambda row: (row["label"], row["image_id"]))
-    _write_csv(output / "review_queue.csv", rows, fields)
     report = {
         **totals,
         "queued_images": len(rows),
@@ -297,9 +260,7 @@ def build(archive: Path, output: Path) -> dict:
         "real_image_review": "PENDING HUMAN REVIEW",
         "source_archive": archive.name,
     }
-    (output / "summary.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_report(output / "review_queue.csv", rows, report, fields)
     _write_gallery(output / "review_gallery.html", rows, report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     print(f"Review gallery: {output / 'review_gallery.html'}")

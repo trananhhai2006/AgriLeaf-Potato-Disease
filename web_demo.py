@@ -14,7 +14,7 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 from PIL import Image
 
 import main_pipeline
-from modules.controls import SLIDERS
+from modules.controls import FAMILIES, SLIDERS, Options
 from modules.m01_core.basic_metrics import histogram
 from modules.m06_edges import DETECTORS
 from web import prediction
@@ -108,7 +108,7 @@ class InvalidInput(ValueError):
 
 
 def arguments(source, output):
-    args = ["--input", str(source), "--output", str(output)]
+    values = {}
     for name, slider in SLIDERS.items():
         if name not in request.form:
             continue
@@ -117,13 +117,13 @@ def arguments(source, output):
             raise InvalidInput(
                 f"Tham số {name} phải nằm trong khoảng {slider.minimum} đến {slider.maximum}."
             )
-        args.extend(["--" + name, str(value)])
-    family = request.form.get("family", "gaussian")
-    if family not in {"gaussian", "ideal", "butterworth"}:
+        values[name.replace("-", "_")] = value
+    family = request.form.get("family", Options.family)
+    if family not in FAMILIES:
         raise InvalidInput("Bộ lọc tần số không hợp lệ.")
     try:
-        return main_pipeline.parse(args + ["--family", family])
-    except SystemExit as exc:
+        return Options(source, output, family=family, **values)
+    except ValueError as exc:
         raise InvalidInput("Kiểm tra thứ tự các ngưỡng và chọn kích thước lọc lẻ.") from exc
 
 
