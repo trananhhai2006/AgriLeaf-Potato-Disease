@@ -1,6 +1,6 @@
 # Chạy và kiểm tra AgriLeaf
 
-[Trang chính](../README.md) · [Cloudflare](#cloudflare) · [Kiểm thử](#kiểm-thử) · [CLI và GUI](#cli-và-gui) · [Tài nguyên riêng](#khôi-phục-tài-nguyên-riêng)
+[Trang chính](../README.md) · [Hugging Face Spaces](#hugging-face-spaces) · [Kiểm thử](#kiểm-thử) · [CLI và GUI](#cli-và-gui) · [Tài nguyên riêng](#khôi-phục-tài-nguyên-riêng)
 
 ## Demo web
 
@@ -22,74 +22,47 @@ Mở [AgriLeaf trên máy của bạn](http://127.0.0.1:8501/). Giao diện Flas
 
 ## Nhận diện AI
 
-- Mở [tab AI](http://127.0.0.1:8501/#ai) hoặc chọn **Nhận diện AI** cạnh M7. Việc chọn ảnh, đổi tab và chạy M1–M7 không gọi Space.
-- **Phân tích AI** gọi `POST /api/predict` trên Flask. Máy chủ kiểm tra ảnh và mã hóa lại thành PNG RGB tối đa 1.024 px mỗi chiều, bỏ siêu dữ liệu và thay tên tệp bằng `leaf.png`. Ảnh này chưa qua bộ lọc M1–M7. [Space](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease) nhận ảnh và có thể gửi tiếp sang Gemini. Việc xóa tệp tạm trên AgriLeaf không kiểm soát lưu trữ bên thứ ba.
+- Mở [tab AI](http://127.0.0.1:8501/#ai) hoặc chọn **Nhận diện AI** cạnh M7. Việc chọn ảnh, đổi tab và chạy M1–M7 không gọi dịch vụ nhận diện.
+- **Phân tích AI** gọi `POST /api/predict` trên Flask. Máy chủ kiểm tra ảnh và mã hóa lại thành PNG RGB tối đa 1.024 px mỗi chiều, bỏ siêu dữ liệu và thay tên tệp bằng `leaf.png`. Ảnh này chưa qua bộ lọc M1–M7. Dịch vụ nhận diện nhận ảnh và có thể gửi tiếp sang Gemini. Việc xóa tệp tạm trên AgriLeaf không kiểm soát lưu trữ bên thứ ba.
 - Điểm softmax chỉ so sánh ba nhãn có sẵn. Ảnh ngoài phạm vi vẫn có thể được gán nhãn. Khi thấy **Cần kiểm tra lại**, hãy thử ảnh rõ nét của một lá khoai tây. Khi Gemini không khả dụng, web giữ điểm EfficientNet và thông báo thiếu nhận xét.
 - Có thể quay về M1–M7 khi đang đợi. Chọn ảnh khác sẽ bỏ kết quả cũ trong trình duyệt. Máy chủ có thể vẫn đang hoàn tất yêu cầu trước. Nếu bận, hãy thử lại sau.
-- [Mã gọi API](../web/prediction.py) dùng HTTPX với [giao thức Gradio của Space](https://hai31-agrileaf-potato-disease.hf.space/gradio_api/openapi.json), không cần khóa Gemini trên máy người dùng. Khi chạy bằng Cloudflare Containers, [Worker](../cloudflare/worker.mjs) chỉ [cho phép kết nối HTTPS](https://developers.cloudflare.com/containers/configuration/outbound-traffic/) đến các đường dẫn tải ảnh, yêu cầu phân loại và đọc kết quả của Space.
+- [Mã gọi API](../web/prediction.py) dùng HTTPX với [giao thức Gradio của Space](https://hai31-agrileaf-potato-disease.hf.space/gradio_api/openapi.json), không cần khóa Gemini trên máy người dùng.
 
-## Cloudflare
+## Hugging Face Spaces
 
-| Nhu cầu | Cách chạy | Khi tắt máy |
-|---|---|---|
-| Chia sẻ demo trong buổi học | [Quick Tunnel](#quick-tunnel) · miễn phí, không cần tài khoản | Link ngừng hoạt động |
-| Duy trì web với URL ổn định | [Cloudflare Containers](#cloudflare-containers) · cần Workers Paid | Web vẫn phục vụ qua `workers.dev` |
+[Mở AgriLeaf](https://n128as-agrileaf.hf.space/) hoặc xem [tệp và trạng thái của Space](https://huggingface.co/spaces/n128as/AgriLeaf). Space chạy độc lập với máy cá nhân. Cấu hình hiện tại cho phép tự ngủ sau 48 giờ không hoạt động. Lượt truy cập tiếp theo sẽ khởi động lại ứng dụng. Để dừng thủ công, chủ Space vào [Settings](https://huggingface.co/spaces/n128as/AgriLeaf/settings) và chọn **Pause Space**. Sau khi tạm dừng, người có quyền ghi phải chọn **Restart Space** để bật lại. Xem [cách tạm dừng Space](https://huggingface.co/docs/hub/spaces-gpus#pausing-a-space).
 
-### Quick Tunnel
+[Gradio Server](https://www.gradio.app/docs/gradio/server) chuyển các yêu cầu của giao diện và API đến Flask qua [app.py](../space/app.py). M1–M7 trong giao diện chạy trên CPU. API Gradio `/m5_sweep` dùng GPU để so sánh 3 bộ lọc với 4 tần số cắt trên một ảnh mẫu công khai (`healthy`, `early` hoặc `late`). Chỉ thao tác **Phân tích AI** mới gọi dịch vụ nhận diện riêng. Khi chạy trên Space, trình duyệt gửi ảnh đến máy chủ ngay cả khi chỉ dùng M1–M7.
 
-[Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) tạo một URL công khai tạm thời trỏ về AgriLeaf trên máy bạn. Phiên này không gắn với tài khoản và không xuất hiện trong **Workers & Pages**. Bất kỳ ai có link đều có thể xem ảnh mẫu và gửi ảnh đến máy bạn để xử lý.
+### Cập nhật bản trực tuyến
 
-1. Cài [cloudflared](https://developers.cloudflare.com/tunnel/downloads/) và bảo đảm lệnh `cloudflared --version` chạy được trong terminal.
-2. Kích hoạt môi trường Python như ở mục [Demo web](#demo-web). Từ thư mục gốc, chạy hai lệnh dưới đây. Trình khởi chạy tự mở máy chủ Waitress trên `127.0.0.1:8502`.
+1. Tại thư mục gốc của bản clone Git, chạy `python space/build.py`. Nếu muốn kèm ba ảnh đã được phép công khai trong `data/web_samples/`, dùng `python space/build.py --samples`.
+2. Trên Space của bạn, chọn **Files → Contribute → Upload files**. Tải đúng bốn tệp từ `outputs/space/` gồm `app.py`, `agrileaf.zip`, `requirements.txt` và `README.md`. Chọn **Commit changes to main**. GitHub và Space là hai kho riêng, cần cập nhật Space sau khi đổi mã.
+3. Khi Space báo **Running**, mở trang web, thử một ảnh rồi kiểm tra M7 báo **Giải nén khớp 3/3 mảng**. Nếu có lỗi, mở **Logs** để xem bước cài thư viện và khởi động.
 
-   ```bash
-   python -m pip install -r requirements/tunnel.txt
-   python -m web.quick_tunnel
-   ```
+Khi chỉ sửa giao diện hoặc các mô-đun xử lý ảnh, đóng gói lại với cùng tùy chọn ảnh mẫu rồi chỉ tải `agrileaf.zip`. Nếu đã đăng nhập bằng `hf auth login` và có quyền ghi vào Space, bạn có thể thay bước 2 bằng lệnh sau.
 
-3. Giữ máy thức và có mạng. Chờ thông báo **AgriLeaf đã sẵn sàng** rồi sao chép URL từ terminal hoặc `outputs/quick_tunnel/Link.txt`. Lần đầu DNS có thể mất vài phút. Trình khởi chạy tự thử lại HTTPS mỗi 15 giây. Nếu không nhận được URL, xem `outputs/quick_tunnel/cloudflared.log`.
-4. Dừng bằng **Ctrl+C** hoặc chạy `python -m web.quick_tunnel --stop` từ terminal khác trong cùng repo. Mỗi lần bật lại sẽ có [địa chỉ mới](https://developers.cloudflare.com/tunnel/concepts/).
+```bash
+hf upload n128as/AgriLeaf outputs/space/agrileaf.zip agrileaf.zip --repo-type space
+```
 
-Trên Windows, sau khi cài đặt có thể dùng [Bat-demo.cmd](../cloudflare/Bat-demo.cmd) và [Tat-demo.cmd](../cloudflare/Tat-demo.cmd) trong thư mục `cloudflare/`. Bản chia sẻ chỉ lấy ảnh mẫu từ `data/web_samples/` theo ba tên tệp ở trên. Các ảnh trong `data/raw/` chỉ được tìm tự động khi chạy demo cục bộ.
-
-### Cloudflare Containers
-
-Ứng dụng dùng [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) để triển khai [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/) từ GitHub. Flask và OpenCV chạy trong container Linux. Đưa riêng thư mục `web/` lên Pages sẽ thiếu máy chủ xử lý ảnh.
-
-**Cần gói Workers Paid.** Kiểm tra [giá và hạn mức Containers](https://developers.cloudflare.com/containers/platform/pricing/) trước khi triển khai. Người truy cập có thể gửi ảnh đến máy chủ và phát sinh chi phí sử dụng.
-
-Trong **Workers & Pages → Create application → GitHub**, chọn `trananhhai2006/AgriLeaf-Potato-Disease` rồi nhập các giá trị sau.
-
-| Cài đặt | Giá trị |
-|---|---|
-| Worker name | `agrileaf-potato-disease` |
-| Production branch | `main` |
-| Root directory | Thư mục gốc của repo (`/`) |
-| Build command | Để trống |
-| Build variables and secrets | `SKIP_DEPENDENCY_INSTALL` = `1` |
-| Deploy command | `npx --yes wrangler@4.177.0 deploy` |
-
-Đặt [biến build](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/) ở **Settings → Build → Build variables and secrets** để Workers Builds bỏ qua bước tự cài `requirements.txt`. Bước tự cài có thể lỗi khi biên dịch SciPy. Dockerfile đã cài riêng các thư viện cần cho web. Nếu lần build đầu thất bại, lưu biến rồi tạo bản build mới từ nhánh `main` của repo đã kết nối.
-
-Chọn **Save and Deploy**. Lần đầu có thể mất vài phút để Cloudflare chuẩn bị container. Mở URL `workers.dev`, chọn ảnh trên máy và kiểm tra M7 báo **Giải nén khớp 3/3 mảng**. Các lần push tiếp theo lên nhánh sản xuất sẽ kích hoạt triển khai mới khi tích hợp Git đang bật.
-
-[Worker](../cloudflare/worker.mjs) chuyển yêu cầu tới một phiên AgriLeaf dùng chung, đặt thời gian nghỉ sau 2 phút không hoạt động. [Dockerfile](../Dockerfile) chạy Gunicorn trên cổng 8080. [Cấu hình đóng gói](../.dockerignore) loại bỏ `data/`, `outputs/` và tài liệu riêng. Bản container nhận ảnh người dùng tải lên, bỏ qua khớp CDF khi thiếu tham chiếu và báo thiếu mẫu định vị ở M4. Nếu máy chủ đang bận, chờ lượt xử lý hiện tại kết thúc rồi thử lại.
+[Công cụ đóng gói](../space/build.py) lấy mã nguồn và cấu hình từ các tệp Git theo dõi trong thư mục làm việc. Gói mặc định không chứa ảnh, dữ liệu nghiên cứu hoặc kết quả cũ. Thiếu `golden_ref.png` và `template.png`, M3 bỏ khớp CDF và M4 bỏ định vị theo mẫu.
 
 ## Kiểm thử
 
 Cài môi trường đầy đủ để chạy các notebook và kiểm thử. Dùng Python thường để giữ các phép assert.
 
 ```bash
-python -m pip install -r requirements.txt -r requirements/tunnel.txt
+python -m pip install -r requirements.txt -r requirements/web.txt
 python -m pip check
 python main_pipeline.py --help
-python -m pytest -q -ra tests/test_web_demo.py tests/test_quick_tunnel.py
+python -m pytest -q -ra tests/test_web_demo.py
 python -m pytest -q -ra tests/test_overnight.py tests/test_local_delivery.py tests/test_m06_m07.py tests/test_m06_m07_reference.py tests/test_excellence.py tests/test_submission_metadata.py
 python -m validation.verify_whitebox
 python -m validation.verify_compression
 ```
 
-[Kiểm thử web](../tests/test_web_demo.py) đối chiếu ảnh, số liệu, CSV và tệp nén với CLI trên cùng đầu vào và tham số, bỏ qua thời gian thực thi. CI chạy 71 ca pipeline cùng các kiểm thử web và Quick Tunnel. [White-box](WHITEBOX_VALIDATION.md) đối chiếu 96 phép kiểm. Trên clone sạch, bộ nén sinh năm ca, thử Huffman và LZW rồi dùng [bộ đọc độc lập](../validation/reader.py) để đối chiếu 30 mảng và kiểm 12 đầu vào không hợp lệ. Nếu có `outputs/*/07_archive.bin`, chương trình còn đọc các mặt phẳng PNG tương ứng. Xem `outputs/whitebox/results.csv` và `outputs/compression/benchmark.json`. Chọn thư mục mới bằng `--out` để giữ kết quả cũ.
+[Kiểm thử web](../tests/test_web_demo.py) đối chiếu ảnh, số liệu, CSV và tệp nén với CLI trên cùng đầu vào và tham số, bỏ qua thời gian thực thi. CI kiểm tra pipeline, giao diện web và bản đóng gói cho Space. [White-box](WHITEBOX_VALIDATION.md) đối chiếu 96 phép kiểm. Trên clone sạch, bộ nén sinh năm ca, thử Huffman và LZW rồi dùng [bộ đọc độc lập](../validation/reader.py) để đối chiếu 30 mảng và kiểm 12 đầu vào không hợp lệ. Nếu có `outputs/*/07_archive.bin`, chương trình còn đọc các mặt phẳng PNG tương ứng. Xem `outputs/whitebox/results.csv` và `outputs/compression/benchmark.json`. Chọn thư mục mới bằng `--out` để giữ kết quả cũ.
 
 Dùng `python -m pytest -q -ra` để chạy toàn bộ. Sáu ca lịch sử trong ba tệp M4 và M5 cần hồ sơ đúng phiên bản. Xem lý do skip trước khi so sánh với kết quả trên máy có dữ liệu.
 

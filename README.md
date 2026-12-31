@@ -2,15 +2,17 @@
 
 # AgriLeaf · Xử lý ảnh lá khoai tây
 
-**[Dùng thử AI trên Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease)** · **[Mở web M1–M7 trên máy](http://127.0.0.1:8501/)** (sau khi [khởi chạy](#demo-web))
+**[Mở web AgriLeaf M1–M7](https://n128as-agrileaf.hf.space/)** · [Chạy trên máy](#demo-web) · [Hugging Face Space](https://huggingface.co/spaces/n128as/AgriLeaf)
 
-**CSE456 · Nhóm 01** · [Cloudflare](#cloudflare) · [M1–M7](#đường-xử-lý-xám-m1m7) · [Nghiên cứu RGB](#nhánh-nghiên-cứu-rgb) · [Kiểm thử](#kiểm-thử) · [Tiến độ](docs/CHECKLIST.md)
+**CSE456 · Nhóm 01** · [M1–M7](#đường-xử-lý-xám-m1m7) · [Nghiên cứu RGB](#nhánh-nghiên-cứu-rgb) · [Kiểm thử](#kiểm-thử) · [Tiến độ](docs/CHECKLIST.md)
 
-AgriLeaf xử lý ảnh lá khoai tây qua **bảy bước M1–M7**. Bạn có thể chỉnh Gamma, đổi bộ lọc, so sánh với ảnh gốc và kiểm tra từng pixel sau giải nén. [Nhận diện AI](#nhận-diện-ai) dùng dịch vụ bên ngoài để phân loại ảnh. Kết quả chỉ mang tính tham khảo. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
+AgriLeaf xử lý ảnh lá khoai tây qua **bảy bước M1–M7**. Bạn có thể chỉnh Gamma, đổi bộ lọc, so sánh với ảnh gốc và kiểm tra từng pixel sau giải nén. Xem [kết quả và giới hạn](docs/GROUP01_RESULTS.md).
 
 ## Demo web
 
-Tại thư mục gốc, tạo môi trường Python 3.11 bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trên PowerShell hoặc `source .venv/bin/activate` trên Linux và macOS.
+Bản trực tuyến chạy trên Hugging Face Spaces. Chọn một trong ba ảnh mẫu hoặc tải ảnh của bạn lên máy chủ. Lần mở đầu tiên sau thời gian nghỉ có thể mất vài phút. Xem [cách cập nhật Space](docs/DEVELOPMENT.md#hugging-face-spaces).
+
+Để **chạy trên máy**, mở thư mục gốc và tạo môi trường Python 3.11 bằng `python -m venv .venv`. Kích hoạt bằng `.\.venv\Scripts\Activate.ps1` trên PowerShell hoặc `source .venv/bin/activate` trên Linux và macOS.
 
 ```bash
 python -m pip install -r requirements/web.txt
@@ -28,58 +30,23 @@ Mở [http://127.0.0.1:8501/](http://127.0.0.1:8501/) và thử ảnh của bạ
 
 ### Nhận diện AI
 
-Chọn ảnh và mở [tab AI](http://127.0.0.1:8501/#ai) cạnh M7. Chỉ khi bạn bấm **Phân tích AI**, web mới gửi ảnh màu đã bỏ siêu dữ liệu đến [Hugging Face](https://huggingface.co/spaces/hai31/AgriLeaf-Potato-Disease). Space có thể chuyển ảnh sang Gemini để nhận xét. Chỉ dùng ảnh bạn được phép chia sẻ.
+Chọn ảnh và mở **Nhận diện AI** cạnh M7. Chỉ khi bạn bấm **Phân tích AI**, web mới gửi ảnh màu đã bỏ siêu dữ liệu đến dịch vụ trên Hugging Face. Dịch vụ này có thể chuyển ảnh sang Gemini để nhận xét. Chỉ dùng ảnh bạn được phép chia sẻ.
 
-EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **Mốc sương**. Web cảnh báo nếu điểm cao nhất dưới 70% hoặc nhận xét khác dự đoán. Nếu Gemini gặp lỗi, điểm phân loại vẫn hiển thị. Bấm **Xuất kết quả** để tải JSON. Xem [cách đọc kết quả](docs/DEVELOPMENT.md#nhận-diện-ai).
-
-## Cloudflare
-
-| Nhu cầu | Cách chạy | Khi tắt máy |
-|---|---|---|
-| Chia sẻ demo trong buổi học | [Quick Tunnel](#quick-tunnel) · miễn phí, không cần tài khoản | Link ngừng hoạt động |
-| Duy trì web với URL ổn định | [Cloudflare Containers](#cloudflare-containers) · cần Workers Paid | Web vẫn phục vụ qua `workers.dev` |
-
-### Quick Tunnel
-
-Cài [cloudflared](https://developers.cloudflare.com/tunnel/downloads/), kích hoạt [môi trường web](#demo-web) rồi chạy từ thư mục gốc.
-
-```bash
-python -m pip install -r requirements/tunnel.txt
-python -m web.quick_tunnel
-```
-
-Chờ **AgriLeaf đã sẵn sàng** rồi lấy URL từ terminal hoặc `outputs/quick_tunnel/Link.txt`. [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) không xuất hiện trong Workers & Pages. Ai có link cũng có thể gửi ảnh đến máy bạn khi tunnel đang chạy.
-
-Dừng bằng **Ctrl+C** hoặc `python -m web.quick_tunnel --stop`. Trên Windows có thể dùng [Bat-demo.cmd](cloudflare/Bat-demo.cmd) và [Tat-demo.cmd](cloudflare/Tat-demo.cmd). Mỗi lần bật lại sẽ có link mới.
-
-### Cloudflare Containers
-
-Trong **Workers & Pages**, kết nối repo GitHub để chạy Flask và OpenCV trên [Cloudflare Containers](https://developers.cloudflare.com/containers/guides/deploy/). Kiểm tra [giá và hạn mức](https://developers.cloudflare.com/containers/platform/pricing/) trước khi bật.
-
-| Cài đặt | Giá trị |
-|---|---|
-| Worker name | `agrileaf-potato-disease` |
-| Production branch | `main` |
-| Root directory | Thư mục gốc của repo (`/`) |
-| Build command | Để trống |
-| Build variables and secrets | `SKIP_DEPENDENCY_INSTALL` = `1` |
-| Deploy command | `npx --yes wrangler@4.177.0 deploy` |
-
-Đặt `SKIP_DEPENDENCY_INSTALL` tại **Settings → Build → Build variables and secrets** để bỏ qua bước tự cài SciPy trước khi [Dockerfile](Dockerfile) cài thư viện web. Sau khi triển khai, kiểm tra M7 trên URL `workers.dev`. Xem [hướng dẫn xử lý lỗi](docs/DEVELOPMENT.md#cloudflare-containers).
+EfficientNet-B0 chấm điểm ba nhóm **Lá khỏe**, **Đốm vòng** và **Mốc sương**. Kết quả chỉ mang tính tham khảo. Web cảnh báo nếu điểm cao nhất dưới 70% hoặc nhận xét khác dự đoán. Nếu Gemini gặp lỗi, điểm phân loại vẫn hiển thị. Bấm **Xuất kết quả** để tải JSON. Xem [cách đọc kết quả](docs/DEVELOPMENT.md#nhận-diện-ai).
 
 ## Kiểm thử
 
-Cài môi trường đầy đủ để kiểm tra cả pipeline, giao diện web và Quick Tunnel.
+Cài các thư viện cho pipeline và giao diện web trước khi chạy kiểm thử.
 
 ```bash
-python -m pip install -r requirements.txt -r requirements/tunnel.txt
+python -m pip install -r requirements.txt -r requirements/web.txt
 python -m pip check
 python -m pytest -q -ra
 python -m validation.verify_whitebox
 python -m validation.verify_compression
 ```
 
-- [Kiểm thử web](tests/test_web_demo.py) đối chiếu ảnh, số liệu và tệp nén với CLI trên cùng đầu vào. [Kiểm thử tunnel](tests/test_quick_tunnel.py) chạy cục bộ.
+- [Kiểm thử web](tests/test_web_demo.py) đối chiếu ảnh, số liệu và tệp nén với CLI trên cùng đầu vào.
 - [White-box](docs/WHITEBOX_VALIDATION.md) kiểm tra 96 phép tính. Trên bản clone sạch, [bộ đọc độc lập](validation/reader.py) đối chiếu 30 mảng sau giải nén và kiểm tra 12 đầu vào không hợp lệ.
 - Sáu ca M4 và M5 cần hồ sơ lịch sử. Xem lý do bỏ qua bằng `-ra` và [quy trình kiểm thử](docs/DEVELOPMENT.md#kiểm-thử).
 
@@ -240,8 +207,8 @@ Chạy `python tests/run_notebooks.py m01` để kiểm tra sổ M1. Thay `m01` 
 | [modules/](modules/), [configs/](configs/) | Thuật toán, tham số xử lý và cấu hình dùng chung |
 | [experiments/](experiments/), [notebooks/](notebooks/) | Thực nghiệm, đối chứng, báo cáo và bài thực hành |
 | [tests/](tests/), [validation/](validation/) | Kiểm thử tự động, tính tay và giải mã độc lập |
-| [requirements/](requirements/) | Thư viện cho web, tunnel, báo cáo và môi trường Conda |
-| [cloudflare/](cloudflare/), [wrangler.jsonc](wrangler.jsonc), [Dockerfile](Dockerfile) | Chia sẻ demo và triển khai container |
+| [requirements/](requirements/) | Thư viện cho web, báo cáo và môi trường Conda |
+| [space/](space/), [Dockerfile](Dockerfile) | Đóng gói cho Hugging Face Spaces và chạy độc lập bằng Docker |
 | [docs/](docs/) | [Chạy thử](docs/DEVELOPMENT.md), [mã nguồn từng mô-đun](docs/RESEARCH.md#bản-đồ-mã-nguồn) và [kết quả](docs/GROUP01_RESULTS.md) |
 | `data/`, `outputs/` | Dữ liệu và kết quả lưu cục bộ, loại khỏi Git |
 

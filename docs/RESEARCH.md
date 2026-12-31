@@ -136,8 +136,7 @@ M1 đã xử lý 2.152 ảnh màu. Có 326 ảnh cần rà soát kỹ thuật v�
 | Đường dẫn | Vai trò |
 |---|---|
 | `web_demo.py`, `web/` | Máy chủ Flask, giao diện so sánh ảnh và xuất kết quả |
-| [web/quick_tunnel.py](../web/quick_tunnel.py), `cloudflare/*.cmd` | Bật và tắt link demo tạm thời, kiểm tra HTTPS trước khi chia sẻ |
-| `wrangler.jsonc`, `cloudflare/worker.mjs`, `Dockerfile` | Cấu hình Cloudflare và môi trường Python cho bản web |
+| [space/](../space/), [Dockerfile](../Dockerfile) | Đóng gói cho Hugging Face Spaces và chạy bằng Docker |
 | `modules/m01_quality.py` | API chính thức và tên tương thích cần cho M2 |
 | `modules/m01_core/` | Phép đo, cấu hình, bằng chứng và điều phối |
 | `modules/m02_point_piecewise.py`, `modules/m02_core/` | API M2, phép điểm, hiệu chỉnh, mặt nạ và kiểm tra độ tin cậy |

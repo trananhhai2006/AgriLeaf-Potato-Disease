@@ -1,6 +1,6 @@
 # AgriLeaf trên web
 
-Đã hoàn thành [demo web](../README.md#demo-web) và chuẩn bị [cấu hình Cloudflare](../README.md#cloudflare). Công cụ gán nhãn nhiều người vẫn là đề xuất.
+Đã hoàn thành [demo web](../README.md#demo-web) và [triển khai trên Hugging Face Spaces](DEVELOPMENT.md#hugging-face-spaces). Công cụ gán nhãn nhiều người vẫn là đề xuất.
 
 ## 1 · Demo xử lý ảnh M1–M7
 

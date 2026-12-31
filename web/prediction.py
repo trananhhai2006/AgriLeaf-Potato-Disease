@@ -3,9 +3,7 @@
 import json
 import math
 import re
-import ssl
 import time
-from pathlib import Path
 
 import httpx
 
@@ -15,12 +13,8 @@ LABELS = {"Healthy": "Lá khỏe", "Early Blight": "Đốm vòng", "Late Blight"
 
 def predict(png):
     # The hostname is fixed. Do not follow redirects or forward browser credentials.
-    ca = Path("/etc/cloudflare/certs/cloudflare-containers-ca.crt")
-    tls = ssl.create_default_context()
-    if ca.is_file():
-        tls.load_verify_locations(cafile=str(ca))
     deadline = time.monotonic() + 80
-    with httpx.Client(base_url=API, verify=tls, timeout=15, trust_env=False) as client:
+    with httpx.Client(base_url=API, timeout=15, trust_env=False) as client:
         upload = client.post("/upload", files={"files": ("leaf.png", png, "image/png")})
         paths = upload.raise_for_status().json()
         if not isinstance(paths, list) or len(paths) != 1 or not isinstance(paths[0], str):

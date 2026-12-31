@@ -42,6 +42,7 @@ app.config.update(
     MAX_CONTENT_LENGTH=MAX_BYTES + 64 * 1024,
     MAX_FORM_PARTS=20,
     TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"],
+    FRAME_ANCESTORS="'none'",
 )
 # Limit peak memory from FFT workspaces on large uploads.
 processing = threading.Lock()
@@ -72,7 +73,7 @@ def response_headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
-        "object-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        f"object-src 'none'; frame-ancestors {app.config['FRAME_ANCESTORS']}; base-uri 'none'"
     )
     return response
 

@@ -4,6 +4,7 @@ import base64
 import io
 import json
 import tempfile
+from zipfile import ZipFile
 
 import numpy as np
 import pytest
@@ -231,3 +232,21 @@ def test_ai_timeout_unlocks_and_never_blocks_pipeline(client, monkeypatch):
     assert not web.predicting.locked()
     with web.predicting:
         assert client.post("/api/predict", headers=CONSENT).status_code == 429
+
+
+def test_space_bundle_uses_only_public_files(tmp_path, monkeypatch):
+    from space import build
+
+    target = tmp_path / "space"
+    monkeypatch.setattr(build, "DEST", target)
+    build.build()
+    assert {f.name for f in target.iterdir()} == {
+        "README.md", "app.py", "requirements.txt", "agrileaf.zip"
+    }
+    with ZipFile(target / "agrileaf.zip") as bundle:
+        files = set(bundle.namelist())
+        assert {"web_demo.py", "main_pipeline.py", "web/index.html", "web/static/app.js",
+                "modules/m01_core/basic_metrics.py", "configs/m01_quality.json"} <= files
+        assert not any(name.startswith(("data/", "outputs/", ".git/")) for name in files)
+    deps = (target / "requirements.txt").read_text("utf8")
+    assert "opencv-python-headless==" in deps and "a2wsgi==" in deps and "-r " not in deps
